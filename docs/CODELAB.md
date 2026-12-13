@@ -7,7 +7,7 @@ watchdog: a guided, hands-on tour of a working codebase, with a measurement at e
 |---|---|
 | Duration | about 60–90 minutes |
 | Level | intermediate C. No prior QNX experience needed. |
-| You need | QNX SDP 8.0 (free non-commercial licence), a Linux or Windows host, and a QNX 8.0 x86_64 target (QEMU; KVM strongly recommended for the timing steps) |
+| You need | QNX SDP 8.0 (free non-commercial licence), a Linux host (SDP also runs on Windows; the commands here are for Linux), and a QNX 8.0 x86_64 target (QEMU; KVM strongly recommended for the timing steps) |
 | You build | `dropkitd`, the controller of a **simulated** precision infusion pump, plus its virtual hardware, watchdog and communication process |
 | Source | this repository (Apache-2.0) |
 
@@ -49,13 +49,18 @@ the source that uses one QNX mechanism, explains it, and has you run it and read
 
    If the host has KVM (`/dev/kvm`), QEMU uses it. **Without KVM the target is fully
    emulated:** the guest is stalled for milliseconds, sometimes hundreds of milliseconds, at
-   random. The functional steps still work, but you must relax DropKit's timing guard with
-   `-T 0` (shown in every command below as `$T0`), and the timing numbers (Steps 1, 2, 4)
+   random; even the simulated hardware process can be starved for tens of ms. The functional
+   steps still work, but you must relax DropKit's timing guard and sensor-stale time
+   (`$T0` below) and the watchdog timeout (`$WT`), and the timing numbers (Steps 1, 2, 4)
    describe the emulator, not QNX.
 
    ```sh
-   T0=-T0        # on QEMU without KVM; leave empty (T0=) on KVM or real hardware
+   T0="-T 0 -S 200"; WT="-t 100000"   # QEMU without KVM; on KVM or real hardware: T0= WT=
    ```
+
+   Step 5 restarts the watchdog with its default 10 ms timeout on purpose. On QEMU without KVM
+   it can then trip on an emulator stall before you inject the hang; that is the watchdog
+   working, just early.
 
 4. Get the sources and build for both the host and QNX:
 
@@ -104,7 +109,7 @@ without a live watchdog), then one scripted 20 s run:
 
 ```sh
 ./dropkit-hwsim & HW=$!; sleep 1
-./dropkit-wd & WD=$!
+./dropkit-wd $WT & WD=$!
 ./dropkitd $T0 -t 20 -r 10            # prints the report and exits
 ```
 
@@ -115,8 +120,8 @@ Look at the `timing.*` lines of the report:
 - `late_intervals`: wake-up intervals longer than 1.5 × the period. This is a lateness count,
   not a completion deadline.
 
-Expected on real hardware or KVM: tens of µs. On QEMU without KVM: milliseconds, and without
-`-T 0` the run stops with `final.alarm TIMING` almost at once. That is the timing guard doing its
+We have not measured real hardware or KVM yet; expect far smaller deviations there. On QEMU
+without KVM: milliseconds, and without `-T 0` the run stops with `final.alarm TIMING` almost at once. That is the timing guard doing its
 job (scenario 00 of `run_demo.sh` shows it). Keep `hwsim` and the watchdog running for Step 2.
 
 ## Step 2 — A priority plan and a runmask
@@ -154,7 +159,8 @@ kill $LD
 kill $WD $HW
 ```
 
-The control loop is above the load, so on real hardware its jitter should barely move. Run
+The control loop is above the load, so on real hardware its jitter is expected to move little
+(not measured here). Run
 `pidin` in another shell while it runs to see the priorities.
 
 ## Step 3 — Your device as a file: a resource manager
@@ -173,6 +179,7 @@ iof.read  = io_read;                     // cat /dev/dropkit
 iof.write = io_write;                    // echo "start 10" > /dev/dropkit
 iofunc_attr_init(&attr, S_IFCHR | 0666, NULL, NULL);
 resmgr_attach(dpp, &ra, "/dev/dropkit", _FTYPE_ANY, 0, &cf, &iof, &attr);
+dispatch_context_t *ctp = dispatch_context_alloc(dpp);
 for (;;) {
     dispatch_context_t *c = dispatch_block(ctp);   // keep the old pointer if this fails
     if (c == NULL) { if (errno == EINTR) continue; break; }
@@ -182,14 +189,15 @@ for (;;) {
 
 `io_write()` refuses writes longer than its buffer (`E2BIG`: never run a truncated command),
 copies the bytes with `resmgr_msgget()` and checks it got all of them, drops to its own I/O
-priority, then parses a command. `io_read()` formats a status snapshot and replies with
-`MsgReply()`.
+priority, then parses a command: one line, no embedded NUL, at most four short words.
+`io_read()` formats a status snapshot and replies with `MsgReply()` (it does not drop its
+priority yet).
 
 **Try it.** As root (`-F` accepts the test command `fault`):
 
 ```sh
 ./dropkit-hwsim & HW=$!; sleep 1
-./dropkit-wd & WD=$!
+./dropkit-wd $WT & WD=$!
 ./dropkitd $T0 -F & DK=$!; sleep 1
 cat /dev/dropkit                      # state=IDLE, watchdog=ok, selftest=ok
 echo "start 10 2" > /dev/dropkit      # 10 mL/h, stop after 2 mL
@@ -197,9 +205,8 @@ sleep 15; cat /dev/dropkit            # state=RUNNING, estimated_ul climbs; syri
                                       #   from 1.0 towards 0.985 once the line has been live 3 s
 echo "fault occlusion" > /dev/dropkit; sleep 3; cat /dev/dropkit   # alarm=OCCLUSION, relay=open
 echo "fault clear" > /dev/dropkit; echo reset > /dev/dropkit; cat /dev/dropkit   # state=IDLE
+kill $DK; wait $DK                    # keep hwsim and the watchdog for Step 4
 ```
-
-Keep these three processes running for Step 5.
 
 A bonus of message passing is that the server **receives at the client's priority**. DropKit
 then lowers the handling thread to its own I/O priority (`pthread_setschedprio()`), so a
@@ -221,7 +228,6 @@ The report measures that wait directly: `control.lock_wait_max_us` is the longes
 control thread spent blocked on the mutex.
 
 ```sh
-# stop Step 3's controller first:  kill $DK   (keep hwsim and the watchdog)
 ./dropkit-load -p 30 -c 0 -b 20 -i 1 & LD=$!
 ./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000 -n    # PTHREAD_PRIO_NONE    → expect waits up to the hog's 20 ms burst
 ./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000       # PTHREAD_PRIO_INHERIT → expect waits near the 2 ms critical section
@@ -263,16 +269,19 @@ It is armed whenever the motor relay is closed, including while the plunger back
 alarm. Only the watchdog writes `wd_tripped`; an operator `reset` merely asks it to release the
 latch. The latch survives a controller restart.
 
-**Try it.** With Step 3's processes running (restart `dropkitd $T0 -F &` if you stopped it in
-Step 4):
+**Try it.** Restart the watchdog with its default 10 ms timeout and start a controller that
+accepts test commands:
 
 ```sh
+kill $WD; wait $WD; ./dropkit-wd & WD=$!; sleep 1
+./dropkitd $T0 -F & DK=$!; sleep 1
 echo "start 10" > /dev/dropkit; sleep 5          # the pump must be RUNNING: the watchdog arms on the relay
 echo "hang 300" > /dev/dropkit; sleep 1          # freeze the control loop for 300 ms
 cat /dev/dropkit                                 # alarm=WATCHDOG, relay=open, clamp=CLOSED, watchdog=TRIPPED
 echo "start 10" > /dev/dropkit                   # refused (Resource busy) while the latch is set
-echo reset > /dev/dropkit; sleep 1; cat /dev/dropkit   # watchdog=ok again
-kill $DK $WD $HW
+echo reset > /dev/dropkit                        # EINPROGRESS: asks the watchdog to release the latch
+sleep 1; echo reset > /dev/dropkit; cat /dev/dropkit   # watchdog=ok, state=IDLE
+kill $DK $WD $HW; wait
 ```
 
 The watchdog prints `heartbeat stale for ~10–12 ms -> MOTOR RELAY OPENED`. Scripted versions:
@@ -318,15 +327,16 @@ Every command carries `@<sequence> <client CLOCK_MONOTONIC ms>`. The controller 
 accepted sequence number and refuses anything not newer (`EALREADY`), a jump of more than an
 hour of microseconds (`ERANGE`, so one bad number cannot lock the channel), older than 500 ms or
 more than 100 ms ahead (`ETIMEDOUT`), or without the envelope (`EACCES`). `start` and `bolus`
-are then checked against the selected drug-library entry (`EPERM`), and a bolus always runs at
-that entry's bolus rate. **`stop` is always accepted**, whatever its envelope: refusing the safe
+are then checked against the selected drug-library entry (`EPERM`); an accepted bolus adds
+that entry's bolus rate on top of the basal. A **`stop`** is accepted whatever its envelope
+(stale, replayed, missing or malformed) as long as the command path is up: refusing the safe
 direction would be the wrong failure. `dropkit-ctl` adds the envelope.
 
 **Try it.**
 
 ```sh
 ./dropkit-hwsim & HW=$!; sleep 1
-./dropkit-wd & WD=$!
+./dropkit-wd $WT & WD=$!
 ./dropkitd $T0 -s -X & DK=$!; sleep 1
 ./dropkit-comm & CM=$!; sleep 1
 ./dropkit-ctl start 10              # accepted
@@ -337,7 +347,7 @@ kill -9 $CM                         # the pump keeps running: cat /dev/dropkit f
 ./dropkit-comm & CM=$!; sleep 1     # reconnects with name_open(); status shows the same run
 ./dropkit-ctl status
 ./dropkit-ctl -a 5000 -s 2 stop     # stale and old, but accepted: stop
-kill $CM $DK $WD $HW
+kill $CM $DK $WD $HW; wait
 ```
 
 Scenario 27 of `run_demo.sh` does the same and records the replies.
@@ -350,10 +360,11 @@ cat ./results/run1/summary.txt
 ```
 
 Thirty scenarios run in about 35–40 minutes (`DK_ONLY="18 19"` picks a subset). On QEMU without
-KVM, prefix the command with `DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000`: scenario 00 still
-shows the timing guard stopping the pump when emulated timing stalls, and scenario 11 keeps the
+KVM, prefix the command with `DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 DK_SENSOR_STALE_MS=200`:
+scenario 00 still shows the timing guard at its defaults, and scenarios 11 and 11b keep the
 default 10 ms watchdog. The script ends with `failed scenarios: none` (exit status 0) when every
-scenario produced its report. The scenarios are:
+process ran and every scenario produced its report. It does not judge the results: read each
+report (which alarm, how much volume) against the tables in the README. The scenarios are:
 
 - the timing guard at its default threshold (00);
 - accuracy, closed loop vs open loop (01–03);

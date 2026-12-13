@@ -6,7 +6,7 @@
 **Project name:** DropKit
 
 **Tagline (≤ 200 chars):**
-Real-time core for precision dosing machines (infusion pumps, syringe drivers, anesthesia delivery) on QNX 8.0: 1 ms dose loop, µL-level sensor fusion, measured safe stop.
+Educational real-time core for precision dosing (simulated syringe pump) on QNX 8.0: 1 ms dose loop, sensor fusion, safe stop measured scenario by scenario.
 
 **Category:** Robotics & Medical
 **Bonus prize:** Best Codelab/Tutorial: `docs/CODELAB.md` ([[public URL of the codelab]])
@@ -32,30 +32,32 @@ Those are real-time OS problems, so we built the real-time core of such a machin
 
 DropKit drives a simulated syringe pump in 0.05 µL microsteps. A 1 ms control loop:
 
-- **Measures what was really delivered.** It fuses the motor encoder, which is precise but
+- **Estimates what was really delivered.** It fuses the motor encoder, which is precise but
   biased by the syringe bore, with a noisy thermal flow sensor (σ 0.3 µL/s). A still-line
-  auto-zero plus online gain learning remove a 1.5 % syringe error that an open-loop pump keeps
+  auto-zero plus online gain learning largely remove a 1.5 % syringe error that an open-loop pump keeps
   forever. Below 10 mL/h, where the sensor zero error would bias the gain, a 30 s calibration
   prime at 20 mL/h supplies it.
 - **Starts fast.** Drive slack (15 µL in the model) is taken up at 60 mL/h until the line
   pressurises. At 1 mL/h a plain start delivered nothing for almost a minute.
-- **Doses exactly.** A PI loop drives delivered volume onto the programmed volume integral,
-  with VTBI (volume to be infused) and a rate cap of +10 % plus 0.05 µL/s (at 1 mL/h that is +28 %). Boluses run at the drug-library entry's
-  capped bolus rate (slow push).
+- **Doses accurately.** A PI loop drives the estimated delivered volume onto the programmed volume integral,
+  with VTBI (volume to be infused) and a rate cap of +10 % plus 0.05 µL/s (at 1 mL/h that is +28 %). A bolus adds the drug-library entry's
+  bolus rate on top of the basal (slow push).
 - **Stops safely.** It detects downstream occlusion (a step/flow mismatch before the pressure limit at
   ≥ 7 mL/h; below that the pressure limit or under-infusion), plus air-in-line, runaway motor,
-  free flow, under-infusion, frozen sensors and timing failure (repeated late ticks or one
-  gap > 10 periods).
+  free flow, under-infusion, frozen sensors, a stopped watchdog and timing failure (repeated
+  late ticks or one gap > 10 periods).
   The forward drive stops in the same tick. After an occlusion the plunger backs off, so the line
-  does not deliver its stored pressure as a bolus when it opens. On uncontrolled flow a line
+  releases far less of its stored volume when it opens (2 µL instead of 66 µL in the model). On uncontrolled flow a line
   clamp closes.
 - **Refuses bad input.** Rates and boluses are checked against a drug-library entry
   (illustrative values). Commands carry a sequence number and a timestamp; replayed,
-  out-of-order and stale ones are rejected, except `stop`, which is always accepted. A start-up self-test checks the library CRC and the
+  out-of-order and stale ones are rejected; a `stop` gets through whatever its envelope, as long as
+  the command path is up. A start-up self-test checks the library CRC and the
   hardware/software versions.
 - **Survives its own failures.** An independent watchdog process at higher priority opens the
-  motor relay if the controller's heartbeat stops. Its latch survives a controller restart:
-  `start` is refused until a sensor-checked `reset`. The communication process is separate too:
+  motor relay if the controller's heartbeat stops. Its latch survives a controller restart (a
+  restarted controller refused `start`); only a sensor-checked `reset` asks the watchdog to
+  release it. The communication process is separate too:
   `kill -9` it and the pump keeps running.
 
 Operators and UIs talk to it as a file: `cat /dev/dropkit`, `dropkit-ctl start 10 5`.
@@ -102,7 +104,7 @@ through it step by step.
 | Bolus released when an occluded 100 mL/h line opens | 65.8 µL → **2.0 µL** with plunger back-off |
 | Free flow: volume after the alarm | 122.2 µL → **0.00 µL** with the line clamp |
 | Air / runaway: onset → alarm | 6.0 ms / 118 ms |
-| Hung controller → watchdog opens motor relay | 10.05 ms heartbeat age; restarted controller refused to start until `reset` |
+| Hung controller → watchdog opens motor relay | tripped at an observed heartbeat age of 10.05 ms; a restarted controller refused `start` |
 | Bolus 1 mL at 60 mL/h (slow push) | 1000.6 µL above basal (+0.06 %), 60.0 s |
 | Over-limit bolus or rate; stale, replayed, out-of-range or unenveloped command | all rejected (`EPERM`, `ETIMEDOUT`, `EALREADY`, `ERANGE`, `EACCES`); a stale `stop` is still accepted |
 | `kill -9` of the comm process while infusing | pump stayed RUNNING, no alarm; comm restarted and reconnected |
@@ -134,7 +136,7 @@ values are illustrative, not clinical.
   19 µL remains (host test).
 - **Honest timing in a VM.** Our test target was QEMU without KVM. Its emulated timebase stalls
   for tens to hundreds of ms. DropKit's timing guard refused to dose (correct, but it hid every
-  other result), and in one run a 324 ms stall tripped the watchdog. We made the guard
+  other result), and in run 4 a 324 ms stall tripped the watchdog. We made the guard
   thresholds configurable for emulators, kept one scenario at the default, and report emulator
   jitter as emulator jitter.
 
