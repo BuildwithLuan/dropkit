@@ -53,6 +53,8 @@ typedef struct {
     double   sens_ul;          /* flow-sensor-only integrated volume (independent channel) */
     double   sens_live_ul, cmd_live_ul;
     double   g_hat;            /* estimated real/nominal syringe gain */
+    double   g_start;          /* g_hat when this run started: restored on an alarm (a fault corrupts the window) */
+    double   live_hold_t;      /* s the 10 ms pressure filter has stayed above the line-contact level */
     double   win_step, win_sens;
     double   fast_step, fast_sens;
     double   integ;
@@ -75,6 +77,7 @@ void dk_ctrl_init(dk_ctrl_t *c);
 void dk_ctrl_start(dk_ctrl_t *c, double rate_ml_h, double vtbi_ml);
 void dk_ctrl_stop(dk_ctrl_t *c);
 void dk_ctrl_reset(dk_ctrl_t *c);
+int  dk_ctrl_vent(dk_ctrl_t *c);   /* ALARM with the clamp closed: back the plunger off to release trapped pressure; 0 = started */
 int  dk_ctrl_bolus(dk_ctrl_t *c, double ml, double rate_ml_h);   /* 0 ok */
 /* One control period. Writes c->out_msps / out_enable / out_clamp. */
 void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in);

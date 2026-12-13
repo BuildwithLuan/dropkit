@@ -402,6 +402,36 @@ int main(void)
         printf("  watchdog process lost while infusing -> %s, motor %s\n", dk_alarm_name(s->c.alarm), s->c.out_enable ? "ON" : "off");
         CHECK(s->c.alarm == DK_ALM_SUPERVISOR && !s->c.out_enable, "lost watchdog not detected");
     }
+    {   /* 100 mL/h: an alarm that closes the clamp traps line pressure; reset would refuse it
+         * forever, so the plunger backs off behind the closed clamp first (dk_ctrl_vent) */
+        sim_t *s = &S; sim_init(s, 30, 1);
+        sim_start(s, 100.0, 0); sim_run(s, 30.0);
+        dk_plant_inject_air(&s->p, 30.0); sim_run(s, 1.0);
+        double p_trap = s->p.meas_press - s->c.p0;
+        int v = dk_ctrl_vent(&s->c); sim_run(s, 3.0);
+        double p_after = s->p.meas_press - s->c.p0;
+        printf("  100 mL/h %s, clamp %s: trapped %+.1f mmHg -> vent %s -> %+.1f mmHg (reset limit +50)\n",
+               dk_alarm_name(s->c.alarm), s->c.out_clamp ? "closed" : "open", p_trap, v ? "refused" : "done", p_after);
+        CHECK(s->c.out_clamp && v == 0 && p_after < 50.0, "trapped pressure not released by vent");
+    }
+    {   /* a fault inside the gain window must not leave a wrong syringe gain for the next run */
+        sim_t *s = &S; sim_init(s, 31, 1);
+        calib(s, 20.0, 30.0);
+        double g0 = s->c.g_hat;
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        s->faults = DK_FAULT_RUNAWAY; sim_run(s, 5.0); s->faults = 0;
+        printf("  gain before run %.5f, after %s %.5f\n", g0, dk_alarm_name(s->c.alarm), s->c.g_hat);
+        CHECK(s->c.state == DK_ALARM && s->c.g_hat == g0, "gain learned during a fault was kept");
+    }
+    {   /* fast start: one high pressure sample (long tick) is not line contact */
+        sim_t *s = &S; sim_init(s, 32, 1);
+        sim_start(s, 10.0, 0); sim_run(s, 2.05);
+        dk_inputs_t in = { .dt = 12e-3, .encoder = s->p.steps, .flow = s->p.meas_flow, .pressure = s->c.p0 + 5.0,
+                           .relay_on = s->c.out_enable };
+        int was = s->c.line_live; dk_ctrl_tick(&s->c, &in);
+        printf("  priming, one 12 ms tick at +5 mmHg -> line %s\n", s->c.line_live ? "LIVE" : "not live");
+        CHECK(!was && !s->c.line_live, "a single pressure sample ended the fast start");
+    }
     {   /* a bolus cut short by an alarm is reported as aborted, not completed */
         sim_t *s = &S; sim_init(s, 25, 1);
         sim_start(s, 10.0, 0); sim_run(s, 30.0);

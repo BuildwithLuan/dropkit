@@ -13,6 +13,9 @@
 #define GAIN_TAU    20.0    /* s, window for syringe gain estimation               */
 #define GAIN_MIN_UL 5.0     /* uL of travel before trusting the estimate           */
 #define GAIN_WARMUP 3.0     /* s after the line is live: skip the compliance transient */
+#define GAIN_LO     0.95    /* plausible syringe gain range: a fault outside it is not learned */
+#define GAIN_HI     1.05
+#define LIVE_HOLD   0.003   /* s the filtered pressure must stay above LIVE_DP (one late sample is not contact) */
 #define GAIN_MIN_RATE 2.77  /* uL/s (10 mL/h): below this the flow sensor zero error
                                (about 0.01 uL/s after a 2 s zero) biases the gain by
                                more than 0.3 %; keep the gain learned at a higher rate
@@ -67,10 +70,12 @@ static void raise_alarm(dk_ctrl_t *c, dk_alarm_t a)
 {
     if (c->state == DK_ALARM) return;
     c->alarm = a; c->alarm_t = c->t_run;
+    c->g_hat = c->g_start;                      /* the fault stretch is in the gain window: discard it */
     c->out_msps = 0; c->out_enable = 0;         /* safe state in the same tick */
     if (c->bolus_left_ul > 0) c->bolus_aborted = 1;
     c->bolus_left_ul = 0;
-    if (c->clamp_on_alarm && (a == DK_ALM_FREEFLOW || a == DK_ALM_OVER || a == DK_ALM_AIR))
+    if (c->clamp_on_alarm && (a == DK_ALM_FREEFLOW || a == DK_ALM_OVER || a == DK_ALM_AIR ||
+                              a == DK_ALM_WATCHDOG))   /* the watchdog closed it already; keep it closed */
         c->out_clamp = 1;                       /* stop flow that the motor cannot stop */
     if (a == DK_ALM_OCCLUSION && c->relief) {
         double dp = c->p_filt - c->p0;
@@ -90,7 +95,8 @@ void dk_ctrl_start(dk_ctrl_t *c, double rate_ml_h, double vtbi_ml)
     c->win_step = c->win_sens = c->fast_step = c->fast_sens = 0;
     c->bubble_t = c->freeflow_t = 0; c->late_run = c->stale_run = 0; c->stale_t = 0;
     c->bolus_left_ul = c->bolus_given_ul = 0; c->bolus_aborted = 0;
-    c->line_live = 0;
+    c->line_live = 0; c->live_hold_t = 0;
+    c->g_start = c->g_hat;
     enter(c, DK_ZEROING);
 }
 
@@ -106,6 +112,16 @@ void dk_ctrl_reset(dk_ctrl_t *c)
     if (c->state == DK_ALARM) {
         c->alarm = DK_ALM_NONE; c->out_clamp = 0; c->relief_left_ul = 0; c->relief_timeout = 0; enter(c, DK_IDLE);
     }
+}
+
+int dk_ctrl_vent(dk_ctrl_t *c)
+{
+    if (c->state != DK_ALARM || !c->relief || !c->out_clamp || c->relief_left_ul > 0) return -1;
+    double dp = c->p_filt - c->p0;
+    if (dp <= 0) return -1;
+    c->relief_left_ul = dp * c->compliance_nom;     /* volume stored between plunger and clamp */
+    c->relief_timeout = 0; c->t_state = 0;
+    return 0;
 }
 
 int dk_ctrl_bolus(dk_ctrl_t *c, double ml, double rate_ml_h)
@@ -161,6 +177,10 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
         }
         if (c->relief_left_ul > 0) {     /* back the plunger off, then stop */
             if (step_ul < 0) c->relief_left_ul += step_ul;
+            else if (step_ul > 0 && c->t_state > 0.005) {      /* motor moving forward (runaway): stop now */
+                c->relief_left_ul = 0; c->relief_timeout = 1; c->out_msps = 0; c->out_enable = 0;
+                return;
+            }
             c->out_enable = 1;
             c->out_msps = c->relief_left_ul > 0 ? -(int64_t)llround(RELIEF_RATE / DK_UL_PER_STEP_NOM * 1000.0) : 0;
             if (c->relief_left_ul <= 0) { c->relief_left_ul = 0; c->out_enable = 0; }
@@ -196,7 +216,8 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
 
     /* ---- line establishment: drive slack is taken up before fluid moves ---- */
     if (!c->line_live) {
-        if (c->p_fast > c->p0 + LIVE_DP || c->sens_ul > LIVE_SENS_UL) {
+        c->live_hold_t = c->p_fast > c->p0 + LIVE_DP ? c->live_hold_t + dt_obs : 0;
+        if (c->live_hold_t >= LIVE_HOLD || c->sens_ul > LIVE_SENS_UL) {
             c->line_live = 1; c->live_t = c->t_run;
             c->sens_live_ul = c->sens_ul; c->cmd_live_ul = c->cmd_ul;
             if (c->fast_start) {
@@ -235,7 +256,7 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
         c->win_sens += sens * dt + dstore - a * c->win_sens;
         if (c->win_step > GAIN_MIN_UL) {
             double g = c->win_sens / c->win_step;
-            if (g > 0.90 && g < 1.10) c->g_hat = g;
+            if (g > GAIN_LO && g < GAIN_HI) c->g_hat = g;
         }
     }
     c->p_gain_prev = c->p_filt;

@@ -182,12 +182,16 @@ static int do_cmd(const char *body)
         /* refuse while the controller's own sensors still show the hazard; the operator
          * clears the cause first (an occlusion that persists is caught again on the next start) */
         if (fresh_t < 0 || t_now - fresh_t > 0.1) { rej_state++; return EIO; }   /* no live sensor data */
-        if (last_in.bubble || fabs(last_in.flow - ctl.offset) > 1.5 || last_in.pressure > ctl.p0 + 50.0) {
-            rej_state++; return EBUSY;
-        }
+        if (last_in.bubble || fabs(last_in.flow - ctl.offset) > 1.5) { rej_state++; return EBUSY; }
         if (__atomic_load_n(&hw->wd_tripped, __ATOMIC_ACQUIRE)) {     /* only the watchdog releases its latch */
             __atomic_store_n(&hw->wd_reset_req, 1, __ATOMIC_RELEASE);
-            return EINPROGRESS;          /* asked; repeat 'reset' once the watchdog has released it */
+            return EINPROGRESS;          /* asked; the alarm keeps the clamp closed. Repeat 'reset' */
+        }
+        if (last_in.pressure > ctl.p0 + 50.0) {
+            /* pressure trapped behind a closed clamp (high rate): back the plunger off first,
+             * then the operator repeats 'reset'. Anything else (a real occlusion) is refused. */
+            if (ctl.relief_left_ul > 0 || dk_ctrl_vent(&ctl) == 0) return EINPROGRESS;
+            rej_state++; return EBUSY;
         }
         dk_ctrl_reset(&ctl); return 0;
     }
@@ -549,6 +553,7 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
     int st;
     if ((st = iofunc_read_verify(ctp, msg, ocb, NULL)) != EOK) return st;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+    pthread_setschedprio(pthread_self(), opt.io_prio);           /* a high-priority reader must not outrank control */
     if (ocb->offset == 0) {          /* fresh snapshot for every new read pass */
         pthread_mutex_lock(&lock);
         rd_len = format_status(rd_buf, sizeof rd_buf);
