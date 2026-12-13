@@ -1,0 +1,72 @@
+build/host/test_core
+DropKit core tests (simulated pump - not a medical device)
+[selftest] ok: sw 1.3.4, protocol 4, drug library 3 entries CRC 0xA258C16A
+  corrupted table CRC 0x89D4401A vs release 0xA258C16A -> rejected
+[commands] sequence number + age envelope, drug limits
+  valid=0 replay=114 out-of-order=114 stale=110 future=110 plain=13 next-valid=0  (0=accepted)
+  malformed-envelope stop=0  within ceiling=0  ratchet attempt=34
+  stop exception: stale=0 plain=0 replay=0 (0=accepted)  seq UINT64_MAX=34 next=0 negative=22
+  counters: rejected_order=6 rejected_stale=2 safe_accepted=4
+  drug generic        max  200.0 mL/h, bolus <= 2.0 mL at 200 mL/h
+  drug slowpush_demo  max  100.0 mL/h, bolus <= 1.0 mL at 60 mL/h
+  drug nobolus_demo   max   10.0 mL/h, bolus <= 0.0 mL at 0 mL/h
+[accuracy] volume error over 300 s after 20 s settling; worst 30 s window
+  rate mL/h   open loop   closed loop   closed+cal   30s-window (closed+cal)
+      0.5     -1.072 %     -1.072 %      -0.048 %     -0.39 ..   +1.90 %
+      1.0     -1.399 %     -1.399 %      -0.097 %     -0.17 ..   +0.37 %
+      2.0     -1.468 %     -1.468 %      +0.106 %     +0.07 ..   +0.33 %
+      5.0     -1.486 %     -1.486 %      +0.048 %     +0.03 ..   +0.15 %
+     10.0     -1.492 %     +0.024 %      +0.301 %     +0.23 ..   +0.39 %
+    100.0     -1.499 %     -0.029 %      +0.067 %     +0.06 ..   +0.07 %
+[spread] closed loop, no calibration, 10 seeds x 300 s: the 2 s sensor zero sets the limit
+    10.0 mL/h  mean +0.043 %  sd 0.209 %  worst |error| 0.387 %
+   100.0 mL/h  mean +0.001 %  sd 0.021 %  worst |error| 0.036 %
+[startup] motor start -> 10 s mean flow within +/-5 % (zeroing 2 s not included); slack 15 uL
+     1.0 mL/h fast_start=1  first 0.5 uL at    2 s  steady at   19 s  60 s dose: programmed  16.39 uL delivered  15.97 uL (-2.61 %)  RUNNING
+     1.0 mL/h fast_start=0  first 0.5 uL at   58 s  steady at   66 s  60 s dose: programmed  16.67 uL delivered   1.39 uL (-91.67 %)  RUNNING
+    10.0 mL/h fast_start=1  first 0.5 uL at    2 s  steady at   13 s  60 s dose: programmed 163.94 uL delivered 163.89 uL (-0.03 %)  RUNNING
+    10.0 mL/h fast_start=0  first 0.5 uL at    7 s  steady at   17 s  60 s dose: programmed 166.66 uL delivered 151.33 uL (-9.20 %)  RUNNING
+   100.0 mL/h fast_start=1  first 0.5 uL at    2 s  steady at   12 s  60 s dose: programmed 1639.56 uL delivered 1635.76 uL (-0.23 %)  RUNNING
+   100.0 mL/h fast_start=0  first 0.5 uL at    1 s  steady at   12 s  60 s dose: programmed 1666.64 uL delivered 1648.71 uL (-1.08 %)  RUNNING
+[occlusion] onset -> detection; bolus released when the occlusion clears 5 s after the alarm
+     10 mL/h relief=1  OCCLUSION after  1.358 s (13 mmHg, 6.6 uL stored)  stored at clear    0.2 uL  bolus on release    0.2 uL
+     10 mL/h relief=1 (line +30% compliance)  OCCLUSION after  1.350 s (11 mmHg, 7.5 uL stored)  stored at clear    1.9 uL  bolus on release    1.9 uL
+     10 mL/h relief=0  OCCLUSION after  1.358 s (13 mmHg, 6.6 uL stored)  stored at clear    6.6 uL  bolus on release    6.6 uL
+    100 mL/h relief=1  OCCLUSION after  1.372 s (132 mmHg, 66.0 uL stored)  stored at clear    2.3 uL  bolus on release    2.3 uL
+    100 mL/h relief=1 (line +30% compliance)  OCCLUSION after  1.363 s (115 mmHg, 74.5 uL stored)  stored at clear   19.0 uL  bolus on release   19.0 uL
+    100 mL/h relief=0  OCCLUSION after  1.372 s (132 mmHg, 66.0 uL stored)  stored at clear   65.8 uL  bolus on release   65.8 uL
+[free flow] siphon (5 uL/s) starts at 32 s while infusing 10 mL/h
+  clamp_on_alarm=1  OVER_INFUSION  after 3.347 s  onset->alarm 25.7 uL  in 20 s after the alarm 0.0 uL
+  clamp_on_alarm=0  OVER_INFUSION  after 3.347 s  onset->alarm 25.7 uL  in 20 s after the alarm 102.6 uL
+  pump idle: FREE_FLOW      after 0.200 s, clamp closed
+[bolus] 10 mL/h basal; bolus at 30 s at the drug's capped bolus rate
+  generic        1.00 mL at 200 mL/h: accepted=yes  duration 18.0 s  delivered above basal 997.2 uL (-0.28 %)  effective 199.3 mL/h  state RUNNING
+  slowpush_demo  1.00 mL at 60 mL/h: accepted=yes  duration 60.0 s  delivered above basal 1002.7 uL (+0.27 %)  effective 60.2 mL/h  state RUNNING
+  slowpush_demo 2.0 mL -> REJECTED (limit 1.0 mL), nobolus_demo 0.1 mL -> REJECTED (no bolus), generic start 300 mL/h -> REJECTED (limit 200 mL/h)
+[safety] fault injected at 30 s, 10 mL/h
+  occlusion  -> OCCLUSION      after 1.369 s, motor off
+  air        -> AIR_IN_LINE    after 0.005 s, motor off
+  runaway    -> OVER_INFUSION  after 0.131 s, motor off
+[vtbi] 1.000 mL at 100 mL/h -> state DONE, delivered 998.42 uL (-0.16 %)
+[robustness] supervision under variable tick, stuck motor, frozen sensors, aborted bolus
+  variable dt (0.4/1.6 ms): air -> AIR_IN_LINE after 0.0060 s
+  single 30 ms gap -> TIMING
+  motor jammed during fast start -> UNDER_INFUSION at run time 10.00 s
+  relief with jammed motor -> relief_timeout=1, motor off
+  sensors frozen -> SENSOR_STALE
+  43 queued ticks after a 43 ms stall, timing guard off -> no alarm
+  same, first sample after the stall also stale -> no alarm
+  single bubble sample after a 6 ms gap -> no alarm
+  watchdog process lost while infusing -> WATCHDOG_LOST, motor off
+  100 mL/h AIR_IN_LINE, clamp closed: trapped +54.6 mmHg -> vent done -> -1.5 mmHg (reset limit +50)
+  gain before run 0.98411, after OVER_INFUSION 0.98411
+  priming, one 12 ms tick at +5 mmHg -> line not live
+  priming, 40 stalled fresh samples, every other one +2.5 mmHg (+ stale repeats) -> line not live
+  then normal ticks: line live, prime 16.6 uL (slack 15), state RUNNING
+  bolus interrupted by OCCLUSION -> aborted=1, given 105.7 uL of 1000
+  10 mL/h, sensor zero drifting 0.00000 uL/s per s (0.000 uL/s after 300 s) -> volume error -0.374 %
+  10 mL/h, sensor zero drifting 0.00001 uL/s per s (0.003 uL/s after 300 s) -> volume error -0.428 %
+  10 mL/h, sensor zero drifting 0.00010 uL/s per s (0.032 uL/s after 300 s) -> volume error -0.917 %
+  occlusion at 1 mL/h -> UNDER_INFUSION after 24 s (early step/flow check inactive below ~7 mL/h)
+  1 mL/h with a 50 uL deficit -> commanded 0.356 uL/s (target 0.278, cap +0.078 = +28 %)
+RESULT: all tests passed

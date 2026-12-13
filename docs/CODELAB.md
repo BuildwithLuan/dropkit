@@ -244,7 +244,7 @@ the two reports.
 
 > **On QEMU without KVM** the emulator stalls the whole guest at random, so both runs can show
 > long waits and the comparison may not be conclusive. Our emulated results are in
-> `results/qnx800-qemu-tcg-run5/`, reported as they came out. Use KVM or real hardware for this
+> `results/qnx800-qemu-tcg-run7/`, reported as they came out. Use KVM or real hardware for this
 > step.
 
 The fix in code is a single attribute (DropKit sets it explicitly, and `-n` sets

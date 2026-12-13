@@ -82,8 +82,8 @@ ground truth:
 | `PTHREAD_PRIO_INHERIT` vs `PTHREAD_PRIO_NONE` experiment | `dropkitd.c` `main()` (`-n`, `-I`), `scripts/run_demo.sh` scenarios 05/06 |
 | `SCHED_FIFO` priority plan, `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` → `dk_thread()`, `dk_pin_cpu()` |
 | Process isolation: independent watchdog over POSIX shared memory; separate comm process | `src/app/dropkit_wd.c`, `dk_plat.c` → `dk_hw_map()`, `dropkit_comm.c` |
-| Built with `qcc -Vgcc_ntox86_64` from QNX SDP 8.0 | `Makefile` (`make qnx`), `results/qnx800-qemu-tcg-run5/build-qnx-v5.log` |
-| Ran on QNX 8.0 x86_64 (QEMU) | `results/qnx800-qemu-tcg-run5/qnx-serial-run5.log` (`uname -a`, every scenario report) |
+| Built with `qcc -Vgcc_ntox86_64` from QNX SDP 8.0 | `Makefile` (`make qnx`), `results/qnx800-qemu-tcg-run7/build-qnx-v5.4.log` |
+| Ran on QNX 8.0 x86_64 (QEMU) | `results/qnx800-qemu-tcg-run7/qnx-serial-run7.log` (`uname -a`, every scenario report) |
 
 The controller core (`src/core/`) is OS-free C, so the same code is unit-tested on a host
 (`make test`) and on the target (scenario 28). The dose numbers match; errno values differ
@@ -91,30 +91,35 @@ between Linux and QNX. The QNX layer is
 deliberately thin and readable, so the repo doubles as a teaching example. The codelab walks
 through it step by step.
 
-## Results on QNX 8.0 (x86_64, QEMU without KVM; full logs in `results/qnx800-qemu-tcg-run5/`)
+## Results on QNX 8.0 (x86_64, QEMU without KVM; full logs in `results/qnx800-qemu-tcg-run7/`)
+
+One run of each scenario, with emulator settings (timing guard off, watchdog 100 ms, sensor-stale
+time 200 ms) except where noted. Faults were injected 13–15 s after start.
 
 | Metric | Value |
 |---|---|
-| Dose error 10 mL/h, 60 s: open → closed loop | −1.65 % → **+0.33 %** (learned syringe gain 0.98550, true 0.985) |
-| Dose error 100 mL/h, 60 s, closed loop | −0.21 % |
-| Low rate after calibration prime, 120 s: 0.5 / 1 / 2 / 5 mL/h | +1.02 / +0.75 / +0.62 / −0.03 % |
-| Start-up at 1 mL/h, fast start | steady flow at 18 s, dose −2.0 % (40 s). Without it: no fluid, under-infusion alarm at 49 s |
-| Priority inversion (2 ms critical section, mid-priority hog) | control thread's longest mutex wait **2.7 ms** with priority inheritance, **43.2 ms** without |
-| Occlusion: onset → alarm, alarm → forward drive off | **1.34 s**, **0.7 ms** |
-| Bolus released when an occluded 100 mL/h line opens | 65.8 µL → **2.0 µL** with plunger back-off |
-| Free flow: volume after the alarm | 122.2 µL → **0.00 µL** with the line clamp |
-| Air / runaway: onset → alarm | 6.0 ms / 118 ms |
-| Hung controller → watchdog opens motor relay | tripped at an observed heartbeat age of 10.05 ms; a restarted controller refused `start` |
-| Bolus 1 mL at 60 mL/h (slow push) | 1000.6 µL above basal (+0.06 %), 60.0 s |
-| Over-limit bolus or rate; stale, replayed, out-of-range or unenveloped command | all rejected (`EPERM`, `ETIMEDOUT`, `EALREADY`, `ERANGE`, `EACCES`); a stale `stop` is still accepted |
-| `kill -9` of the comm process while infusing | pump stayed RUNNING, no alarm; comm restarted and reconnected |
-| Timing guard on an emulated timebase (67 ms stalls) | pump refused, TIMING alarm at 0.17 s |
+| Dose error 10 mL/h, 60 s: open → closed loop | −1.76 % → **−0.10 %** (learned syringe gain 0.98611, true 0.985) |
+| Dose error 100 mL/h, 60 s, closed loop | −0.30 % |
+| Same as 10 mL/h closed loop, every CPU loaded by a lower-priority hog | +1.76 %, no alarm (70 ms emulator stalls disturbed the gain estimate) |
+| Low rate after calibration prime, 120 s: 0.5 / 1 / 2 / 5 mL/h | +1.01 / +0.47 / +0.65 / +0.24 % |
+| Start-up at 1 mL/h | fast start: steady flow at 18 s, dose −2.9 % (40 s). Plain start: fluid reached the line only at 63.7 s |
+| Priority inversion (2 ms critical section, mid-priority hog) | control thread's longest mutex wait 2.6 ms with priority inheritance, 43.3 ms without (single runs on an emulator: a direction, not an effect size) |
+| Occlusion, 10 mL/h: onset → alarm | **1.35 s** |
+| Bolus released when an occluded 100 mL/h line opens | 65.8 µL → **2.3 µL** with plunger back-off |
+| Free flow: volume after the alarm | 122.7 µL → **0.00 µL** with the line clamp |
+| Air / runaway: onset → alarm | 5.1 ms / 115 ms |
+| Hung controller → watchdog opens motor relay (default 10 ms timeout, 2 ms polling) | relay opened at a heartbeat age of 11.9 ms; a restarted controller refused `start` |
+| Bolus 1 mL at 200 / 60 mL/h | 1001.9 µL (+0.19 %) in 18.0 s / 1008.0 µL (+0.80 %) in 60.0 s |
+| Over-limit bolus or rate; stale, replayed, out-of-range or unenveloped command | all rejected (`EPERM`, `ETIMEDOUT`, `EALREADY`, `ERANGE`, `EACCES`); a stale, replayed `stop` is still accepted |
+| `kill -9` of the comm process while infusing | pump stayed RUNNING, no alarm; a restarted comm process served `/dev/dropkit` again |
+| Timing guard at its default on the emulated timebase (59 ms stalls) | pump refused, TIMING alarm at once |
 
 The pump, sensors and line are simulated (plausible parameters, not measured hardware). QEMU
 without KVM is pure emulation, so its tick jitter (tens to hundreds of ms) describes the
-emulator, not QNX; in one scenario the default 10 ms watchdog tripped on an emulator stall
-before the injected hang, and one bolus run was cut short the same way. We report these as they
-happened. The scripts are ready for KVM or real hardware, which we have not run yet. The drug-library
+emulator, not QNX. Earlier runs showed what that costs: the default 10 ms watchdog tripped on an
+emulator stall before the injected hang, a bolus run was cut short, and under CPU load the
+controller once declared line contact on a noisy sample, which we fixed. All runs are in the
+repository. The scripts are ready for KVM or real hardware, which we have not run yet. The drug-library
 values are illustrative, not clinical.
 
 ## Challenges we ran into

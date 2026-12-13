@@ -199,77 +199,85 @@ on the next start.
 <!-- RESULTS:BEGIN -->
 Measured by `scripts/run_demo.sh`.
 
-### On QNX 8.0 (reference run 5)
+### On QNX 8.0 (reference run 7)
 
-[`results/qnx800-qemu-tcg-run5/`](results/qnx800-qemu-tcg-run5/): DropKit v5 (sw 1.3.0) on QNX
-8.0.0 x86_64 in QEMU **without KVM** (pure emulation), 4 vCPUs, 2 GB, one boot, all 30 scenarios,
-`failed scenarios: none`. The folder holds the serial console log (every report), the `make qnx`
-log and the host test output. Ground truth comes from the simulated plant, which the controller
-never reads. @@RUN5B_NOTE@@
+[`results/qnx800-qemu-tcg-run7/`](results/qnx800-qemu-tcg-run7/): DropKit v5.4 (sw 1.3.4) on
+QNX 8.0.0 x86_64 in QEMU 8.2.2 **without KVM** (pure emulation), 4 vCPUs, 2 GB, one boot, every
+scenario. The folder holds the serial console log (every report), the `make qnx` log (0
+warnings) and the host test output. Ground truth comes from the simulated plant, which the
+controller never reads.
+
+**Run conditions.** Emulator settings for every row except 00 and 11b: timing guard off
+(`-T 0`), watchdog timeout 100 ms (10× the default), sensor-stale time 200 ms (10× the default).
+Scenario 00 keeps the default timing guard; 11 and 11b keep the default 10 ms watchdog. Each
+scenario ran **once**. `failed scenarios: none` means every process ran and wrote its report;
+whether a scenario behaved as intended is read from its report (below), the script does not
+assert it. Fault times are measured with the fault injected 13–15 s after start (see
+Limitations: detection slows down later in a long infusion).
 
 | Scenario on QNX 8.0 | Result |
 |---|---|
-| 00 Timing guard, default threshold | Emulated timebase stalls up to 67 ms → TIMING alarm at 0.17 s, forward drive off 1.0 ms later |
-| 01 / 02 Dose error 10 mL/h, 60 s, closed / open loop | **+0.33 %** / −1.65 % (learned gain 0.98550, true 0.985) |
-| 03 Dose error 100 mL/h, 60 s, closed loop | −0.21 % (gain 0.98460) |
-| 04 Same as 01 with every CPU loaded by a lower-priority hog | −1.80 %, no alarm; 86 ms tick stalls, gain estimate disturbed (1.0175) |
-| 05 / 06 Priority inversion: logger holds the mutex 2 ms, mid-priority hog on the same CPU | longest wait of the control thread for the mutex: **2.7 ms with priority inheritance, 43.2 ms without** @@RUN5B_06@@ |
-| 12 / 13 Start-up 1 mL/h, fast start / plain | fast start: 10 s mean within ±5 % at 18 s, dose −2.0 % (40 s). Plain: no fluid reached the patient; UNDER_INFUSION alarm at 49 s (see note) |
-| 14–17 Low rate after a 30 s calibration prime, 120 s | 0.5 mL/h +1.02 %, 1 mL/h +0.75 %, 2 mL/h +0.62 %, 5 mL/h −0.03 % |
-| 14–17 Worst 30 s block (first block includes start-up) | 0.5: −10.0 … +1.0 %; 1: −1.7 … +0.3 %; 2: −0.3 … +0.6 %; 5: −0.3 … +0.0 % |
-| 07 Occlusion, 10 mL/h | onset → alarm **1.34 s** (step/flow mismatch, before the pressure limit); alarm → forward drive off **0.7 ms** |
-| 18 / 19 Occlusion 100 mL/h at 15 s, line released at 22 s | bolus on release **2.0 µL** with plunger back-off / **65.8 µL** without |
-| 20 / 21 Same at 10 mL/h | 0.0 µL / 6.6 µL |
-| 08 Air in line | onset → alarm **6.0 ms**, drive off 0.8 ms later |
-| 09 Runaway motor | onset → alarm **118 ms**; the forward-drive command was already off 2 ms before the alarm latched |
-| 10 / 22 / 23 Free flow while infusing | alarm after 3.0–3.1 s; reaching the line after the alarm: **0.00 µL** with the clamp, **122.2 µL** without (`-K`) |
-| 11b Controller hang at 10 s (default 10 ms watchdog) | watchdog opened the relay at a heartbeat age of **10.05 ms**; a restarted controller refused `start` (`EBUSY`): the latch survives the restart |
-| 11 Same, hang at 15 s | the 10 ms watchdog tripped earlier, at 3.3 s, on an 11.6 ms **emulator** stall (no hang yet); correct behaviour, but no hang measurement |
-| 25 Bolus 1 mL, `slowpush_demo` (capped at 60 mL/h) | 60.0 s, **1000.6 µL** above basal (+0.06 %), effective 60.0 mL/h |
-| 24 Bolus 1 mL, `generic` (200 mL/h) | @@RUN5B_24@@ |
+| 00 Timing guard, default threshold | emulated timebase stalls up to 59 ms → TIMING alarm at 0.01 s of the run, nothing delivered |
+| 01 / 02 Dose error 10 mL/h, 60 s, closed / open loop | **−0.10 %** / −1.76 % (learned gain 0.98611, true 0.985) |
+| 03 Dose error 100 mL/h, 60 s, closed loop | −0.30 % (gain 0.98455) |
+| 04 Same as 01 with every CPU loaded by a lower-priority hog | +1.76 %, no alarm; tick stalls up to 70 ms, gain estimate disturbed (0.97304) |
+| 05 / 06 Priority inversion: logger holds the mutex 2 ms, mid-priority hog on the same CPU | longest wait of the control thread for the mutex: 2.6 ms with priority inheritance, 43.3 ms without (one run each, see below) |
+| 12 / 13 Start-up 1 mL/h, fast start / plain | fast start: 10 s mean within ±5 % at 18 s, dose −2.9 % (40 s). Plain: fluid reached the line at 63.7 s (host model: 62 s); after 90 s only 9.0 of 24.4 µL delivered (−63 %) |
+| 14–17 Low rate after a 30 s calibration prime, 120 s | 0.5 mL/h +1.01 %, 1 mL/h +0.47 %, 2 mL/h +0.65 %, 5 mL/h +0.24 % |
+| 14–17 Worst 30 s block (the first block includes start-up) | 0.5: −19.5 … +1.5 %; 1: −3.5 … +0.7 %; 2: −0.9 … +0.3 %; 5: −0.3 … +0.2 % |
+| 07 Occlusion, 10 mL/h | onset → alarm **1.35 s** (step/flow mismatch, before the pressure limit); alarm → forward drive off 0.8 ms |
+| 18 / 19 Occlusion 100 mL/h, line released 5 s later | bolus on release **2.3 µL** with plunger back-off / **65.8 µL** without |
+| 20 / 21 Same at 10 mL/h | 0.25 µL / 6.6 µL |
+| 08 Air in line | onset → alarm **5.1 ms**, drive off 0.9 ms later |
+| 09 Runaway motor | onset → alarm **115 ms** |
+| 10 / 22 / 23 Free flow (5 µL/s siphon) while infusing | alarm after 3.0 s; reaching the line after the alarm: **0.00 µL** with the clamp, **122.7 µL** without (`-K`) |
+| 11 / 11b Controller hang (default 10 ms watchdog) | watchdog opened the relay at a heartbeat age of **11.9 / 12.0 ms** (polled every 2 ms); the restarted controller in 11b refused `start` (`EBUSY`): the latch survives the restart |
+| 24 Bolus 1 mL, `generic` (200 mL/h) | 18.0 s, **1001.9 µL** above basal (+0.19 %) |
+| 25 Bolus 1 mL, `slowpush_demo` (capped at 60 mL/h) | 60.0 s, **1008.0 µL** above basal (+0.80 %), effective 60.5 mL/h |
 | 26 Bolus 2 mL on `slowpush_demo` (limit 1 mL) | rejected (`EPERM`) |
-| 27 Command path, separate `dropkit-comm` | stale (5 s) → `ETIMEDOUT`, replayed sequence → `EALREADY`, no envelope → `EACCES`, sequence near `UINT64_MAX` → `ERANGE`, over drug limit (bolus 2 mL, start 150 mL/h) → `EPERM`, drug change while running → `EBUSY`; a stale, replayed `stop` → accepted; `kill -9 dropkit-comm` while infusing: pump stayed RUNNING with no alarm, a restarted comm process reconnected |
+| 27 Command path, separate `dropkit-comm` | stale (5 s) → `ETIMEDOUT`, replayed sequence → `EALREADY`, no envelope → `EACCES`, sequence `UINT64_MAX` → `ERANGE`, over drug limit (bolus 2 mL, start 150 mL/h) → `EPERM`, drug change while running → `EBUSY`; a stale, replayed `stop` → accepted; `kill -9 dropkit-comm` while infusing: pump stayed RUNNING with no alarm, a restarted comm process served `/dev/dropkit` again |
 | 28 `test_core` on the target | all tests passed |
-| Every scenario | start-up self-test passed (library CRC 0xA258C16A, protocol 4, sw 1.3.0); control thread got SCHED_FIFO 63 as requested |
+| Every scenario | start-up self-test passed (library CRC 0xA258C16A, protocol 4, sw 1.3.4); control thread got SCHED_FIFO 63 as requested |
 
 The occlusion time is split into two parts. **Onset → alarm** runs from the moment the simulated
 line closes to the alarm latching. **Alarm → drive off** runs from the latch to the virtual motor
-seeing a non-forward command. The 1.3 s is detection; stopping takes about a millisecond.
+seeing a non-forward command; it is bounded by the simulated hardware's own 1 ms update, so it is
+not an actuator or QNX latency.
 
 **Plain start (13).** Without fast start, the drive slack keeps fluid from moving for about a
-minute at 1 mL/h. On the target the line-pressure check reported the line live at 19 s, most likely
-on a noisy pressure sample during an emulator stall (on the host it happens at 62 s). Thirty
-seconds later the flow sensor had still seen less than half the commanded volume, and the
-under-infusion check stopped the pump. Nothing was delivered. The safe-direction outcome is
-correct; the 19 s "line live" is the emulator.
+minute at 1 mL/h. That is the reason fast start exists. In earlier runs (5, 5b, 6) the line was
+declared live too early (19–33 s) on noisy pressure samples after emulator stalls; v5.4 counts
+only consecutive fresh samples, and run 7 matches the host model.
 
-**What emulation cannot show.** Under QEMU TCG the 1 ms loop sees deviations of tens to hundreds
-of milliseconds (every report lists them, together with the actual priority the control thread
-got). Those numbers describe the emulator, not QNX. The priority-inversion pair is the one timing
-result that survives it: without inheritance the control thread waited 16 times longer for the
-mutex. DropKit's own guards flagged the untrustworthy timebase: scenario 00 refused to dose, and
-the default 10 ms watchdog tripped on an emulator stall in scenario 11. Run `scripts/run_demo.sh`
-on KVM or real hardware to measure real QNX jitter.
+**What emulation cannot show.** Under QEMU TCG the 1 ms loop sees deviations of tens of
+milliseconds (every report lists them, together with the actual priority the control thread got).
+Those numbers describe the emulator, not QNX. The priority-inversion pair points the expected way
+in every run so far (run 5: 2.7 vs 43.2 ms, run 6: 2.8 vs 56.6 ms, run 7: 2.6 vs 43.3 ms), but each
+is a single run, the logger's 2 ms hold is a wall-clock busy-wait, and runs without a forced
+critical section also saw waits of 10–90 ms (13, 18). Treat it as a direction, not an effect size.
+DropKit's own guards flagged the untrustworthy timebase: scenario 00 refused to dose. Run
+`scripts/run_demo.sh` on KVM or real hardware to measure real QNX jitter.
 
 Earlier runs: `results/qnx800-qemu-tcg-run1/` (every scenario stopped by the timing guard),
-`run2/`, `run3/` (v3), `run4/` (v4, before the review fixes).
+`run2/`, `run3/` (v3), `run4/` (v4), `run5/` (v5, with 5b on v5.1), `run6/` (v5.3: found the
+false line contact under CPU load fixed in v5.4).
 
 ### Deterministic tests (`make test`, same core code, simulated ground truth)
 
 `tests/test_core.c` drives the controller against the plant model tick by tick, with no OS
 timing involved. It runs on the host and, as scenario 28, on the QNX target. Output:
-[`results/qnx800-qemu-tcg-run5/results-host-test-v5.txt`](results/qnx800-qemu-tcg-run5/).
+[`results/qnx800-qemu-tcg-run7/results-host-test-v5.4.txt`](results/qnx800-qemu-tcg-run7/).
 
 Volume error over 300 s after 20 s settling. "Closed + cal" runs a 30 s calibration prime at
 20 mL/h first, with the same syringe.
 
 | Rate | Open loop | Closed loop | Closed + cal | Worst 30 s window (closed + cal) |
 |---|---|---|---|---|
-| 0.5 mL/h | −1.23 % | −1.23 % | −0.07 % | −0.37 … +1.55 % |
-| 1 mL/h | −1.43 % | −1.43 % | −0.12 % | −0.20 … +0.38 % |
-| 2 mL/h | −1.47 % | −1.47 % | +0.10 % | +0.07 … +0.28 % |
-| 5 mL/h | −1.49 % | −1.49 % | +0.05 % | +0.04 … +0.12 % |
-| 10 mL/h | −1.50 % | +0.02 % | +0.30 % | +0.23 … +0.39 % |
+| 0.5 mL/h | −1.07 % | −1.07 % | −0.05 % | −0.39 … +1.90 % |
+| 1 mL/h | −1.40 % | −1.40 % | −0.10 % | −0.17 … +0.37 % |
+| 2 mL/h | −1.47 % | −1.47 % | +0.11 % | +0.07 … +0.33 % |
+| 5 mL/h | −1.49 % | −1.49 % | +0.05 % | +0.03 … +0.15 % |
+| 10 mL/h | −1.49 % | +0.02 % | +0.30 % | +0.23 … +0.39 % |
 | 100 mL/h | −1.50 % | −0.03 % | +0.07 % | +0.06 … +0.07 % |
 
 Below 10 mL/h the closed loop does not learn the gain (see above), so without a calibration
@@ -279,9 +287,9 @@ The 2 s sensor zero sets this limit.
 
 | Start-up (slack 15 µL) | First 0.5 µL out | 10 s mean within ±5 % | Dose error of a 60 s infusion |
 |---|---|---|---|
-| 1 mL/h, fast start | 2 s | 18 s | −2.04 % |
+| 1 mL/h, fast start | 2 s | 19 s | −2.61 % |
 | 1 mL/h, plain start | 58 s | 66 s | **−91.7 %** |
-| 10 mL/h, fast start | 2 s | 13 s | −0.04 % |
+| 10 mL/h, fast start | 2 s | 13 s | −0.03 % |
 | 10 mL/h, plain start | 7 s | 17 s | −9.20 % |
 | 100 mL/h, fast start | 2 s | 12 s | −0.23 % |
 
@@ -290,24 +298,24 @@ shortest possible value.
 
 | Occlusion, released 5 s after the alarm | Onset → alarm | Volume in the line at the alarm | Bolus when the line opens |
 |---|---|---|---|
-| 100 mL/h, plunger back-off | 1.37 s | 65.9 µL (132 mmHg) | **2.3 µL** |
-| 100 mL/h, no back-off | 1.37 s | 65.9 µL | 65.8 µL |
+| 100 mL/h, plunger back-off | 1.37 s | 66.0 µL (132 mmHg) | **2.3 µL** |
+| 100 mL/h, no back-off | 1.37 s | 66.0 µL | 65.8 µL |
 | 100 mL/h, back-off, real line 30 % softer than assumed | 1.36 s | 74.5 µL | 19.0 µL |
 | 10 mL/h, back-off / no back-off | 1.35 s | 6.6 µL | 0.2 µL / 6.6 µL |
 
-Free flow (5 µL/s siphon) while infusing 10 mL/h: OVER_INFUSION after 3.38 s; 25.8 µL reached
-the line before the alarm. In the 20 s after the alarm: **0.0 µL with the clamp, 102.5 µL
+Free flow (5 µL/s siphon) while infusing 10 mL/h: OVER_INFUSION after 3.35 s; 25.7 µL reached
+the line before the alarm. In the 20 s after the alarm: **0.0 µL with the clamp, 102.6 µL
 without**. Idle pump: FREE_FLOW after 0.20 s.
 
-Bolus on a 10 mL/h basal: `generic` 1.00 mL at 200 mL/h took 18.0 s, 996.9 µL above basal
-(−0.31 %); `slowpush_demo` 1.00 mL at its 60 mL/h cap took 60.0 s, 1002.6 µL (+0.26 %).
+Bolus on a 10 mL/h basal: `generic` 1.00 mL at 200 mL/h took 18.0 s, 997.2 µL above basal
+(−0.28 %); `slowpush_demo` 1.00 mL at its 60 mL/h cap took 60.0 s, 1002.7 µL (+0.27 %).
 Rejected: `slowpush_demo` 2.0 mL (limit 1.0), `nobolus_demo` any bolus, `generic` 300 mL/h
 (limit 200). Commands: replay, out-of-order, 708 ms old, from the future, and unenveloped
 commands were all rejected; a valid command after them was accepted. A table with one limit
 changed by 1 mL/h fails the CRC self-test.
 
-Other faults at 10 mL/h: occlusion 1.36 s, air 5 ms, runaway 131 ms. A 1.000 mL VTBI at
-100 mL/h delivered 998.56 µL (−0.14 %). The stop command is accepted even when stale, replayed
+Other faults at 10 mL/h, injected 30 s after start: occlusion 1.37 s, air 5 ms, runaway 131 ms.
+A 1.000 mL VTBI at 100 mL/h delivered 998.42 µL (−0.16 %). The stop command is accepted even when stale, replayed
 or unenveloped; a sequence number near `UINT64_MAX` is rejected (`ERANGE`) and does not lock out
 later commands.
 
@@ -319,7 +327,13 @@ Robustness (unit tests, added after review):
 | One 30 ms gap in the control loop | TIMING alarm (one gap > 10 periods trips, not only repeated late ticks) |
 | Motor jammed during fast start | UNDER_INFUSION at 10 s (prime time limit) |
 | Plunger back-off with a jammed motor | relief times out after 2 s, motor off, reported |
-| Sensors frozen (no new hardware tick) | SENSOR_STALE after 20 ticks |
+| Sensors frozen (no new hardware tick) | SENSOR_STALE after 20 ticks and 20 ms |
+| 43 queued ticks after a 43 ms stall (first sample fresh, or also stale) | no alarm (one sample counts for at most 2 periods) |
+| One bubble sample right after a 6 ms gap | no alarm (needs 5 ms of air) |
+| Watchdog process lost while infusing | WATCHDOG_LOST, motor off |
+| 100 mL/h air alarm, clamp closed | +54.6 mmHg trapped; `reset` backs the plunger off first → −1.5 mmHg, then `reset` passes |
+| Runaway alarm after a calibrated start | syringe-gain estimate restored to its start value (0.98411) |
+| Fast start: one 12 ms tick at +5 mmHg, or 40 stalled noisy samples with stale repeats | line not declared live; normal ticks then finish the prime (16.6 µL, slack 15) |
 | Occlusion during a bolus | bolus reported ABORTED after 105.7 of 1000 µL |
 | Sensor zero drifting 0 / 0.00001 / 0.0001 µL/s per s, 10 mL/h, 300 s | volume error −0.38 / −0.44 / −0.92 % |
 | Occlusion at 1 mL/h | UNDER_INFUSION after 24 s (the early step/flow check needs ≥ ~7 mL/h) |
