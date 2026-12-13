@@ -61,23 +61,26 @@ Everything is measured on the QNX target:
 | `PTHREAD_PRIO_INHERIT` vs `PTHREAD_PRIO_NONE` experiment | `dropkitd.c` `main()` (`-n`, `-I`), `scripts/run_demo.sh` scenarios 05/06 |
 | `SCHED_FIFO` priority plan, `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` → `dk_thread()`, `dk_pin_cpu()` |
 | Process isolation: independent watchdog over POSIX shared memory | `src/app/dropkit_wd.c`, `dk_plat.c` → `dk_hw_map()` |
-| Built with `qcc -Vgcc_ntox86_64` from QNX SDP 8.0 | `Makefile` (`make qnx`), build log in `results/` |
-| Ran on QNX 8.0 x86_64 (QEMU) | `results/[[run dir]]/platform.txt` (`uname -a`, `pidin info`), `summary.txt` |
+| Built with `qcc -Vgcc_ntox86_64` from QNX SDP 8.0 | `Makefile` (`make qnx`), `results/qnx800-qemu-tcg-run3/build-qnx-v3.log` |
+| Ran on QNX 8.0 x86_64 (QEMU) | `results/qnx800-qemu-tcg-run3/qnx-serial-run3.log` (`uname -a`, every scenario report), `results/qnx800-qemu-tcg-run1/platform.txt` (`pidin info`) |
 
 The controller core (`src/core/`) is OS-free C, so the same code is unit-tested on a host
 (`make test`) and runs on the target. The QNX layer is deliberately thin and readable, so the
 repo doubles as a teaching example. The codelab walks through it step by step.
 
-## Results on QNX 8.0 [[fill from results/…/summary.txt]]
+## Results on QNX 8.0 (x86_64, QEMU without KVM; full logs in `results/qnx800-qemu-tcg-run3/`)
 
 | Metric | Value |
 |---|---|
-| 1 ms loop, tick interval deviation max / p99.9 | [[ ]] µs / [[ ]] µs |
-| Same under full CPU load at lower priority | [[ ]] µs / [[ ]] µs |
-| Priority inversion demo: max stall with `PRIO_NONE` → with `PRIO_INHERIT` | [[ ]] µs → [[ ]] µs |
-| Dose error 10 mL/h: open loop → closed loop | [[−1.5]] % → [[ ]] % |
-| Occlusion / air / runaway / free-flow detection | [[ ]] / [[ ]] / [[ ]] / [[ ]] ms |
-| Watchdog: hung controller → motor relay open | [[ ]] ms |
+| Dose error, 100 mL/h, closed loop | **+0.057 %** (learned syringe gain 0.98404 vs true 0.985) |
+| Dose error, 10 mL/h: open loop → closed loop | −1.50 % → +0.58 % (host deterministic test: −0.26 %) |
+| Occlusion / air / runaway / free flow → motor stopped | 1.30 s / 4.0 ms / 119 ms / 2.61 s |
+| Hung controller → watchdog opens motor relay | 14.6 ms |
+| Timing guard on an emulated timebase (102 ms stalls) | pump refused, TIMING alarm at 0.98 s |
+
+QEMU without KVM is pure emulation, so its tick jitter (tens of ms) describes the emulator, not
+QNX. The priority-inheritance on/off comparison is inconclusive there. We report it as such,
+and the scenario script is ready for KVM or Raspberry Pi 4 runs.
 
 ## Challenges we ran into
 
@@ -89,8 +92,11 @@ repo doubles as a teaching example. The codelab walks through it step by step.
 - **A runaway the loop can mask.** A 2× faster motor was silently compensated by the PI loop.
   A driver that ignores commands is caught by the volume check and cut by the relay. We made
   the distinction explicit.
-- **Honest timing in a VM.** QEMU adds latency that real hardware does not. We report what we
-  measured and how.
+- **Honest timing in a VM.** Our test target was QEMU without KVM. Its emulated timebase stalled
+  for up to 100 ms, and on the first run DropKit's timing guard refused to dose in every scenario.
+  That is correct behaviour, but it hid every other result. We made the guard thresholds
+  configurable for emulators, kept one scenario at the default to show the guard, and report
+  emulator jitter as emulator jitter.
 
 ## Accomplishments we're proud of
 

@@ -185,6 +185,11 @@ thread waits for it. The hog cannot preempt the logger any more, so the wait is 
 critical section. Compare `timing.interval_dev_max_us` and `deadline_misses` between the two
 reports.
 
+> **On QEMU without KVM** this comparison is not meaningful: the emulator stalls the guest for
+> milliseconds at random, which swamps a 300 µs critical section. Our own emulated run was
+> inconclusive (see `results/qnx800-qemu-tcg-run3/README.md`). Use KVM or a Raspberry Pi 4 for
+> this step.
+
 The fix in code is a single attribute:
 
 ```c
@@ -217,7 +222,11 @@ sh run_demo.sh ./ ./results/run1 60
 cat ./results/run1/summary.txt
 ```
 
-Eleven scenarios run in about 8 minutes:
+Twelve scenarios run in about 10 minutes. On QEMU without KVM, prefix the command with
+`DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000`: scenario 00 still shows the timing guard stopping
+the pump when emulated timing stalls, and the others run to completion. The scenarios are:
+
+- the timing guard at its default threshold (00);
 - accuracy, closed loop vs open loop;
 - timing under full CPU load;
 - priority inversion with and without priority inheritance;

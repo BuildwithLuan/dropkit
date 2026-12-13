@@ -1,0 +1,1290 @@
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+7EFCADB0+7EF0ADB0 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+---> Starting devb
+# ---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+Memory fault (core dumped) 
+---> Starting misc
+=== DROPKIT RUN3 START ===
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+== 00_timing_guard_default: dropkitd -t 20 -r 10
+   timing.interval_dev_max_us 102495.3
+   timing.abs_dev_p999_us  <=5001
+   timing.deadline_misses  962 (interval > 1.5 x period)
+   dose.volume_error_pct   -2.470
+   final.alarm             TIMING
+== 01_closed_10mlh: dropkitd -t 60 -r 10
+   timing.interval_dev_max_us 9127.1
+   timing.abs_dev_p999_us  <=2325
+   timing.deadline_misses  940 (interval > 1.5 x period)
+   dose.volume_error_pct   +0.584
+   accuracy.steady_flow_error_pct +0.728  (seconds 5..57)
+   final.alarm             NONE
+== 02_open_10mlh: dropkitd -t 60 -r 10 -o
+   timing.interval_dev_max_us 32010.7
+   timing.abs_dev_p999_us  <=3010
+   timing.deadline_misses  945 (interval > 1.5 x period)
+   dose.volume_error_pct   -1.502
+   accuracy.steady_flow_error_pct -1.500  (seconds 5..57)
+   final.alarm             NONE
+== 03_closed_100mlh: dropkitd -t 60 -r 100
+   timing.interval_dev_max_us 11444.7
+   timing.abs_dev_p999_us  <=2460
+   timing.deadline_misses  788 (interval > 1.5 x period)
+   dose.volume_error_pct   +0.057
+   accuracy.steady_flow_error_pct +0.099  (seconds 5..57)
+   final.alarm             NONE
+== 04_closed_10mlh_cpu_load: dropkitd -t 60 -r 10
+   timing.interval_dev_max_us 23474.7
+   timing.abs_dev_p999_us  <=3152
+   timing.deadline_misses  1100 (interval > 1.5 x period)
+   dose.volume_error_pct   +0.582
+   accuracy.steady_flow_error_pct +0.736  (seconds 5..57)
+   final.alarm             NONE
+== 05_inversion_PI_on: dropkitd -t 30 -r 10 -c 0 -I 300
+   timing.interval_dev_max_us 116635.5
+   timing.abs_dev_p999_us  <=5001
+   timing.deadline_misses  804 (interval > 1.5 x period)
+   dose.volume_error_pct   +0.260
+   accuracy.steady_flow_error_pct +0.774  (seconds 5..27)
+   final.alarm             NONE
+== 06_inversion_PI_off: dropkitd -t 30 -r 10 -c 0 -I 300 -n
+   timing.interval_dev_max_us 6809.9
+   timing.abs_dev_p999_us  <=2878
+   timing.deadline_misses  883 (interval > 1.5 x period)
+   dose.volume_error_pct   +0.388
+   accuracy.steady_flow_error_pct +0.679  (seconds 5..27)
+   final.alarm             NONE
+== 07_fault_occlusion: dropkitd -t 25 -r 10 -f occlusion@15
+   timing.interval_dev_max_us 31524.6
+   timing.abs_dev_p999_us  <=2965
+   timing.deadline_misses  475 (interval > 1.5 x period)
+   dose.volume_error_pct   -10.118
+   accuracy.steady_flow_error_pct -12.424  (seconds 5..14)
+   final.alarm             OCCLUSION
+   alarm.detection_latency_ms 1303.75
+== 08_fault_air: dropkitd -t 25 -r 10 -f air@15
+   timing.interval_dev_max_us 30189.1
+   timing.abs_dev_p999_us  <=2250
+   timing.deadline_misses  669 (interval > 1.5 x period)
+   dose.volume_error_pct   -1.526
+   accuracy.steady_flow_error_pct +0.759  (seconds 5..12)
+   final.alarm             AIR_IN_LINE
+   alarm.detection_latency_ms 3.98
+== 09_fault_runaway: dropkitd -t 25 -r 10 -f runaway@15
+   timing.interval_dev_max_us 8066.6
+   timing.abs_dev_p999_us  <=1341
+   timing.deadline_misses  187 (interval > 1.5 x period)
+   dose.volume_error_pct   +17.338
+   accuracy.steady_flow_error_pct +0.682  (seconds 5..12)
+   final.alarm             OVER_INFUSION
+   alarm.detection_latency_ms 119.00
+== 10_fault_freeflow: dropkitd -t 25 -r 10 -f freeflow@15
+   timing.interval_dev_max_us 6421.1
+   timing.abs_dev_p999_us  <=2510
+   timing.deadline_misses  533 (interval > 1.5 x period)
+   dose.volume_error_pct   +138.527
+   accuracy.steady_flow_error_pct +38.247  (seconds 5..15)
+   final.alarm             OVER_INFUSION
+   alarm.detection_latency_ms 2611.09
+== 11_watchdog_hang: dropkitd -t 25 -r 10 -H 300@15
+   timing.interval_dev_max_us 13789.5
+   timing.abs_dev_p999_us  <=2139
+   timing.deadline_misses  567 (interval > 1.5 x period)
+   dose.volume_error_pct   -0.252
+   accuracy.steady_flow_error_pct +0.644  (seconds 5..8)
+   final.alarm             WATCHDOG
+   watchdog.cut_after_ms   14.59
+results in /tmp/res (summary.txt)
+=== DROPKIT RUN3 DONE rc=0 ===
+=== uname -a ===
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+=== /tmp/res/platform.txt ===
+date: Sun Dec 13 04:17:17 UTC 2026
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+CPU:X86_64 Release:8.0.0  FreeMem:1871MB/2047MB BootTime:Dec 13 04:17:10 UTC 2026
+Processes: 21, Threads: 131
+Processor1: 686 AMD 686 F6M6S3 1493MHz FPU 
+Processor2: 686 AMD 686 F6M6S3 1493MHz FPU 
+Processor3: 686 AMD 686 F6M6S3 1493MHz FPU 
+Processor4: 686 AMD 686 F6M6S3 1493MHz FPU 
+=== /tmp/res/summary.txt ===
+DropKit results - QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+### 00_timing_guard_default
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  3
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            19617
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 102495.3
+timing.abs_dev_mean_us  183.63
+timing.abs_dev_p99_us   <=2611
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  962 (interval > 1.5 x period)
+timing.exec_mean_us     7.03
+timing.exec_max_us      11382.0
+dose.rate_ml_h          10.000
+dose.programmed_ul      2.726
+dose.estimated_ul       2.700
+dose.delivered_truth_ul 2.659
+dose.volume_error_pct   -2.470
+final.state             ALARM
+final.alarm             TIMING
+alarm.at_run_s          0.981
+
+### 01_closed_10mlh
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97854
+timing.period_us        1000.0
+timing.ticks            60925
+timing.interval_dev_min_us -996.8
+timing.interval_dev_max_us 9127.1
+timing.abs_dev_mean_us  71.69
+timing.abs_dev_p99_us   <=883
+timing.abs_dev_p999_us  <=2325
+timing.deadline_misses  940 (interval > 1.5 x period)
+timing.exec_mean_us     8.88
+timing.exec_max_us      6192.1
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.553
+dose.estimated_ul       160.556
+dose.delivered_truth_ul 161.490
+dose.volume_error_pct   +0.584
+accuracy.steady_flow_error_pct +0.728  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.548 %  max  +1.250 %
+accuracy.trumpet_05s    min  +0.598 %  max  +1.110 %
+accuracy.trumpet_11s    min  +0.617 %  max  +0.888 %
+accuracy.trumpet_19s    min  +0.626 %  max  +0.811 %
+accuracy.trumpet_31s    min  +0.669 %  max  +0.742 %
+final.state             IDLE
+final.alarm             NONE
+
+### 02_open_10mlh
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            60710
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 32010.7
+timing.abs_dev_mean_us  77.31
+timing.abs_dev_p99_us   <=869
+timing.abs_dev_p999_us  <=3010
+timing.deadline_misses  945 (interval > 1.5 x period)
+timing.exec_mean_us     9.27
+timing.exec_max_us      6091.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.553
+dose.estimated_ul       160.550
+dose.delivered_truth_ul 158.141
+dose.volume_error_pct   -1.502
+accuracy.steady_flow_error_pct -1.500  (seconds 5..57)
+accuracy.trumpet_02s    min  -1.612 %  max  -1.396 %
+accuracy.trumpet_05s    min  -1.554 %  max  -1.461 %
+accuracy.trumpet_11s    min  -1.514 %  max  -1.481 %
+accuracy.trumpet_19s    min  -1.510 %  max  -1.491 %
+accuracy.trumpet_31s    min  -1.509 %  max  -1.495 %
+final.state             IDLE
+final.alarm             NONE
+
+### 03_closed_100mlh
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98404
+timing.period_us        1000.0
+timing.ticks            61050
+timing.interval_dev_min_us -988.3
+timing.interval_dev_max_us 11444.7
+timing.abs_dev_mean_us  59.67
+timing.abs_dev_p99_us   <=733
+timing.abs_dev_p999_us  <=2460
+timing.deadline_misses  788 (interval > 1.5 x period)
+timing.exec_mean_us     8.79
+timing.exec_max_us      6168.7
+dose.rate_ml_h          100.000
+dose.programmed_ul      1605.527
+dose.estimated_ul       1605.558
+dose.delivered_truth_ul 1606.436
+dose.volume_error_pct   +0.057
+accuracy.steady_flow_error_pct +0.099  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.039 %  max  +0.197 %
+accuracy.trumpet_05s    min  +0.065 %  max  +0.172 %
+accuracy.trumpet_11s    min  +0.075 %  max  +0.129 %
+accuracy.trumpet_19s    min  +0.081 %  max  +0.108 %
+accuracy.trumpet_31s    min  +0.086 %  max  +0.103 %
+final.state             IDLE
+final.alarm             NONE
+
+### 04_closed_10mlh_cpu_load
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97964
+timing.period_us        1000.0
+timing.ticks            60363
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 23474.7
+timing.abs_dev_mean_us  68.40
+timing.abs_dev_p99_us   <=942
+timing.abs_dev_p999_us  <=3152
+timing.deadline_misses  1100 (interval > 1.5 x period)
+timing.exec_mean_us     8.64
+timing.exec_max_us      5663.2
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.556
+dose.estimated_ul       160.541
+dose.delivered_truth_ul 161.490
+dose.volume_error_pct   +0.582
+accuracy.steady_flow_error_pct +0.736  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.548 %  max  +1.268 %
+accuracy.trumpet_05s    min  +0.598 %  max  +1.167 %
+accuracy.trumpet_11s    min  +0.623 %  max  +0.990 %
+accuracy.trumpet_19s    min  +0.645 %  max  +0.881 %
+accuracy.trumpet_31s    min  +0.650 %  max  +0.783 %
+final.state             IDLE
+final.alarm             NONE
+
+### 05_inversion_PI_on
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98205
+timing.period_us        1000.0
+timing.ticks            30469
+timing.interval_dev_min_us -996.1
+timing.interval_dev_max_us 116635.5
+timing.abs_dev_mean_us  103.82
+timing.abs_dev_p99_us   <=1167
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  804 (interval > 1.5 x period)
+timing.exec_mean_us     7.87
+timing.exec_max_us      5250.2
+dose.rate_ml_h          10.000
+dose.programmed_ul      77.219
+dose.estimated_ul       77.214
+dose.delivered_truth_ul 77.420
+dose.volume_error_pct   +0.260
+accuracy.steady_flow_error_pct +0.774  (seconds 5..27)
+accuracy.trumpet_02s    min  +0.332 %  max  +2.420 %
+accuracy.trumpet_05s    min  +0.368 %  max  +1.765 %
+accuracy.trumpet_11s    min  +0.427 %  max  +1.121 %
+accuracy.trumpet_19s    min  +0.561 %  max  +0.834 %
+final.state             IDLE
+final.alarm             NONE
+
+### 06_inversion_PI_off
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97949
+timing.period_us        1000.0
+timing.ticks            31001
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 6809.9
+timing.abs_dev_mean_us  86.82
+timing.abs_dev_p99_us   <=1012
+timing.abs_dev_p999_us  <=2878
+timing.deadline_misses  883 (interval > 1.5 x period)
+timing.exec_mean_us     7.40
+timing.exec_max_us      6338.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      77.219
+dose.estimated_ul       77.232
+dose.delivered_truth_ul 77.519
+dose.volume_error_pct   +0.388
+accuracy.steady_flow_error_pct +0.679  (seconds 5..27)
+accuracy.trumpet_02s    min  +0.512 %  max  +0.998 %
+accuracy.trumpet_05s    min  +0.541 %  max  +0.894 %
+accuracy.trumpet_11s    min  +0.600 %  max  +0.757 %
+accuracy.trumpet_19s    min  +0.629 %  max  +0.705 %
+final.state             IDLE
+final.alarm             NONE
+
+### 07_fault_occlusion
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90037
+timing.period_us        1000.0
+timing.ticks            26413
+timing.interval_dev_min_us -988.6
+timing.interval_dev_max_us 31524.6
+timing.abs_dev_mean_us  65.52
+timing.abs_dev_p99_us   <=943
+timing.abs_dev_p999_us  <=2965
+timing.deadline_misses  475 (interval > 1.5 x period)
+timing.exec_mean_us     6.40
+timing.exec_max_us      3894.6
+dose.rate_ml_h          10.000
+dose.programmed_ul      39.172
+dose.estimated_ul       39.198
+dose.delivered_truth_ul 35.209
+dose.volume_error_pct   -10.118
+accuracy.steady_flow_error_pct -12.424  (seconds 5..14)
+accuracy.trumpet_02s    min -59.554 %  max  +1.232 %
+accuracy.trumpet_05s    min -23.262 %  max  +1.110 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.104
+alarm.detection_latency_ms 1303.75
+
+### 08_fault_air
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97943
+timing.period_us        1000.0
+timing.ticks            26254
+timing.interval_dev_min_us -971.9
+timing.interval_dev_max_us 30189.1
+timing.abs_dev_mean_us  74.26
+timing.abs_dev_p99_us   <=985
+timing.abs_dev_p999_us  <=2250
+timing.deadline_misses  669 (interval > 1.5 x period)
+timing.exec_mean_us     6.67
+timing.exec_max_us      3746.7
+dose.rate_ml_h          10.000
+dose.programmed_ul      35.564
+dose.estimated_ul       35.581
+dose.delivered_truth_ul 35.021
+dose.volume_error_pct   -1.526
+accuracy.steady_flow_error_pct +0.759  (seconds 5..12)
+accuracy.trumpet_02s    min  +0.638 %  max  +0.836 %
+accuracy.trumpet_05s    min  +0.735 %  max  +0.807 %
+final.state             ALARM
+final.alarm             AIR_IN_LINE
+alarm.at_run_s          12.804
+alarm.detection_latency_ms 3.98
+
+### 09_fault_runaway
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90050
+timing.period_us        1000.0
+timing.ticks            26793
+timing.interval_dev_min_us -940.6
+timing.interval_dev_max_us 8066.6
+timing.abs_dev_mean_us  39.44
+timing.abs_dev_p99_us   <=369
+timing.abs_dev_p999_us  <=1341
+timing.deadline_misses  187 (interval > 1.5 x period)
+timing.exec_mean_us     6.08
+timing.exec_max_us      4158.5
+dose.rate_ml_h          10.000
+dose.programmed_ul      35.886
+dose.estimated_ul       41.643
+dose.delivered_truth_ul 42.108
+dose.volume_error_pct   +17.338
+accuracy.steady_flow_error_pct +0.682  (seconds 5..12)
+accuracy.trumpet_02s    min  +0.476 %  max  +0.908 %
+accuracy.trumpet_05s    min  +0.642 %  max  +0.764 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          12.920
+alarm.detection_latency_ms 119.00
+
+### 10_fault_freeflow
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09989
+timing.period_us        1000.0
+timing.ticks            26385
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 6421.1
+timing.abs_dev_mean_us  75.83
+timing.abs_dev_p99_us   <=967
+timing.abs_dev_p999_us  <=2510
+timing.deadline_misses  533 (interval > 1.5 x period)
+timing.exec_mean_us     7.44
+timing.exec_max_us      7390.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.806
+dose.estimated_ul       42.825
+dose.delivered_truth_ul 102.103
+dose.volume_error_pct   +138.527
+accuracy.steady_flow_error_pct +38.247  (seconds 5..15)
+accuracy.trumpet_02s    min  +0.404 %  max +171.242 %
+accuracy.trumpet_05s    min  +0.519 %  max +75.903 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          15.411
+alarm.detection_latency_ms 2611.09
+
+### 11_watchdog_hang
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98047
+timing.period_us        1000.0
+timing.ticks            26032
+timing.interval_dev_min_us -996.5
+timing.interval_dev_max_us 13789.5
+timing.abs_dev_mean_us  74.11
+timing.abs_dev_p99_us   <=984
+timing.abs_dev_p999_us  <=2139
+timing.deadline_misses  567 (interval > 1.5 x period)
+timing.exec_mean_us     6.22
+timing.exec_max_us      5737.7
+dose.rate_ml_h          10.000
+dose.programmed_ul      24.539
+dose.estimated_ul       24.550
+dose.delivered_truth_ul 24.477
+dose.volume_error_pct   -0.252
+accuracy.steady_flow_error_pct +0.644  (seconds 5..8)
+accuracy.trumpet_02s    min  +0.602 %  max  +0.656 %
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          8.834
+watchdog.cut_after_ms   14.59
+=== /tmp/res/00_timing_guard_default.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  3
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            19617
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 102495.3
+timing.abs_dev_mean_us  183.63
+timing.abs_dev_p99_us   <=2611
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  962 (interval > 1.5 x period)
+timing.exec_mean_us     7.03
+timing.exec_max_us      11382.0
+dose.rate_ml_h          10.000
+dose.programmed_ul      2.726
+dose.estimated_ul       2.700
+dose.delivered_truth_ul 2.659
+dose.volume_error_pct   -2.470
+final.state             ALARM
+final.alarm             TIMING
+alarm.at_run_s          0.981
+=== /tmp/res/01_closed_10mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97854
+timing.period_us        1000.0
+timing.ticks            60925
+timing.interval_dev_min_us -996.8
+timing.interval_dev_max_us 9127.1
+timing.abs_dev_mean_us  71.69
+timing.abs_dev_p99_us   <=883
+timing.abs_dev_p999_us  <=2325
+timing.deadline_misses  940 (interval > 1.5 x period)
+timing.exec_mean_us     8.88
+timing.exec_max_us      6192.1
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.553
+dose.estimated_ul       160.556
+dose.delivered_truth_ul 161.490
+dose.volume_error_pct   +0.584
+accuracy.steady_flow_error_pct +0.728  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.548 %  max  +1.250 %
+accuracy.trumpet_05s    min  +0.598 %  max  +1.110 %
+accuracy.trumpet_11s    min  +0.617 %  max  +0.888 %
+accuracy.trumpet_19s    min  +0.626 %  max  +0.811 %
+accuracy.trumpet_31s    min  +0.669 %  max  +0.742 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/02_open_10mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    open (encoder only)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            60710
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 32010.7
+timing.abs_dev_mean_us  77.31
+timing.abs_dev_p99_us   <=869
+timing.abs_dev_p999_us  <=3010
+timing.deadline_misses  945 (interval > 1.5 x period)
+timing.exec_mean_us     9.27
+timing.exec_max_us      6091.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.553
+dose.estimated_ul       160.550
+dose.delivered_truth_ul 158.141
+dose.volume_error_pct   -1.502
+accuracy.steady_flow_error_pct -1.500  (seconds 5..57)
+accuracy.trumpet_02s    min  -1.612 %  max  -1.396 %
+accuracy.trumpet_05s    min  -1.554 %  max  -1.461 %
+accuracy.trumpet_11s    min  -1.514 %  max  -1.481 %
+accuracy.trumpet_19s    min  -1.510 %  max  -1.491 %
+accuracy.trumpet_31s    min  -1.509 %  max  -1.495 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/03_closed_100mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98404
+timing.period_us        1000.0
+timing.ticks            61050
+timing.interval_dev_min_us -988.3
+timing.interval_dev_max_us 11444.7
+timing.abs_dev_mean_us  59.67
+timing.abs_dev_p99_us   <=733
+timing.abs_dev_p999_us  <=2460
+timing.deadline_misses  788 (interval > 1.5 x period)
+timing.exec_mean_us     8.79
+timing.exec_max_us      6168.7
+dose.rate_ml_h          100.000
+dose.programmed_ul      1605.527
+dose.estimated_ul       1605.558
+dose.delivered_truth_ul 1606.436
+dose.volume_error_pct   +0.057
+accuracy.steady_flow_error_pct +0.099  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.039 %  max  +0.197 %
+accuracy.trumpet_05s    min  +0.065 %  max  +0.172 %
+accuracy.trumpet_11s    min  +0.075 %  max  +0.129 %
+accuracy.trumpet_19s    min  +0.081 %  max  +0.108 %
+accuracy.trumpet_31s    min  +0.086 %  max  +0.103 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/04_closed_10mlh_cpu_load.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97964
+timing.period_us        1000.0
+timing.ticks            60363
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 23474.7
+timing.abs_dev_mean_us  68.40
+timing.abs_dev_p99_us   <=942
+timing.abs_dev_p999_us  <=3152
+timing.deadline_misses  1100 (interval > 1.5 x period)
+timing.exec_mean_us     8.64
+timing.exec_max_us      5663.2
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.556
+dose.estimated_ul       160.541
+dose.delivered_truth_ul 161.490
+dose.volume_error_pct   +0.582
+accuracy.steady_flow_error_pct +0.736  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.548 %  max  +1.268 %
+accuracy.trumpet_05s    min  +0.598 %  max  +1.167 %
+accuracy.trumpet_11s    min  +0.623 %  max  +0.990 %
+accuracy.trumpet_19s    min  +0.645 %  max  +0.881 %
+accuracy.trumpet_31s    min  +0.650 %  max  +0.783 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/05_inversion_PI_on.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98205
+timing.period_us        1000.0
+timing.ticks            30469
+timing.interval_dev_min_us -996.1
+timing.interval_dev_max_us 116635.5
+timing.abs_dev_mean_us  103.82
+timing.abs_dev_p99_us   <=1167
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  804 (interval > 1.5 x period)
+timing.exec_mean_us     7.87
+timing.exec_max_us      5250.2
+dose.rate_ml_h          10.000
+dose.programmed_ul      77.219
+dose.estimated_ul       77.214
+dose.delivered_truth_ul 77.420
+dose.volume_error_pct   +0.260
+accuracy.steady_flow_error_pct +0.774  (seconds 5..27)
+accuracy.trumpet_02s    min  +0.332 %  max  +2.420 %
+accuracy.trumpet_05s    min  +0.368 %  max  +1.765 %
+accuracy.trumpet_11s    min  +0.427 %  max  +1.121 %
+accuracy.trumpet_19s    min  +0.561 %  max  +0.834 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/06_inversion_PI_off.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97949
+timing.period_us        1000.0
+timing.ticks            31001
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 6809.9
+timing.abs_dev_mean_us  86.82
+timing.abs_dev_p99_us   <=1012
+timing.abs_dev_p999_us  <=2878
+timing.deadline_misses  883 (interval > 1.5 x period)
+timing.exec_mean_us     7.40
+timing.exec_max_us      6338.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      77.219
+dose.estimated_ul       77.232
+dose.delivered_truth_ul 77.519
+dose.volume_error_pct   +0.388
+accuracy.steady_flow_error_pct +0.679  (seconds 5..27)
+accuracy.trumpet_02s    min  +0.512 %  max  +0.998 %
+accuracy.trumpet_05s    min  +0.541 %  max  +0.894 %
+accuracy.trumpet_11s    min  +0.600 %  max  +0.757 %
+accuracy.trumpet_19s    min  +0.629 %  max  +0.705 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/07_fault_occlusion.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90037
+timing.period_us        1000.0
+timing.ticks            26413
+timing.interval_dev_min_us -988.6
+timing.interval_dev_max_us 31524.6
+timing.abs_dev_mean_us  65.52
+timing.abs_dev_p99_us   <=943
+timing.abs_dev_p999_us  <=2965
+timing.deadline_misses  475 (interval > 1.5 x period)
+timing.exec_mean_us     6.40
+timing.exec_max_us      3894.6
+dose.rate_ml_h          10.000
+dose.programmed_ul      39.172
+dose.estimated_ul       39.198
+dose.delivered_truth_ul 35.209
+dose.volume_error_pct   -10.118
+accuracy.steady_flow_error_pct -12.424  (seconds 5..14)
+accuracy.trumpet_02s    min -59.554 %  max  +1.232 %
+accuracy.trumpet_05s    min -23.262 %  max  +1.110 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.104
+alarm.detection_latency_ms 1303.75
+=== /tmp/res/08_fault_air.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97943
+timing.period_us        1000.0
+timing.ticks            26254
+timing.interval_dev_min_us -971.9
+timing.interval_dev_max_us 30189.1
+timing.abs_dev_mean_us  74.26
+timing.abs_dev_p99_us   <=985
+timing.abs_dev_p999_us  <=2250
+timing.deadline_misses  669 (interval > 1.5 x period)
+timing.exec_mean_us     6.67
+timing.exec_max_us      3746.7
+dose.rate_ml_h          10.000
+dose.programmed_ul      35.564
+dose.estimated_ul       35.581
+dose.delivered_truth_ul 35.021
+dose.volume_error_pct   -1.526
+accuracy.steady_flow_error_pct +0.759  (seconds 5..12)
+accuracy.trumpet_02s    min  +0.638 %  max  +0.836 %
+accuracy.trumpet_05s    min  +0.735 %  max  +0.807 %
+final.state             ALARM
+final.alarm             AIR_IN_LINE
+alarm.at_run_s          12.804
+alarm.detection_latency_ms 3.98
+=== /tmp/res/09_fault_runaway.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90050
+timing.period_us        1000.0
+timing.ticks            26793
+timing.interval_dev_min_us -940.6
+timing.interval_dev_max_us 8066.6
+timing.abs_dev_mean_us  39.44
+timing.abs_dev_p99_us   <=369
+timing.abs_dev_p999_us  <=1341
+timing.deadline_misses  187 (interval > 1.5 x period)
+timing.exec_mean_us     6.08
+timing.exec_max_us      4158.5
+dose.rate_ml_h          10.000
+dose.programmed_ul      35.886
+dose.estimated_ul       41.643
+dose.delivered_truth_ul 42.108
+dose.volume_error_pct   +17.338
+accuracy.steady_flow_error_pct +0.682  (seconds 5..12)
+accuracy.trumpet_02s    min  +0.476 %  max  +0.908 %
+accuracy.trumpet_05s    min  +0.642 %  max  +0.764 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          12.920
+alarm.detection_latency_ms 119.00
+=== /tmp/res/10_fault_freeflow.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09989
+timing.period_us        1000.0
+timing.ticks            26385
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 6421.1
+timing.abs_dev_mean_us  75.83
+timing.abs_dev_p99_us   <=967
+timing.abs_dev_p999_us  <=2510
+timing.deadline_misses  533 (interval > 1.5 x period)
+timing.exec_mean_us     7.44
+timing.exec_max_us      7390.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.806
+dose.estimated_ul       42.825
+dose.delivered_truth_ul 102.103
+dose.volume_error_pct   +138.527
+accuracy.steady_flow_error_pct +38.247  (seconds 5..15)
+accuracy.trumpet_02s    min  +0.404 %  max +171.242 %
+accuracy.trumpet_05s    min  +0.519 %  max +75.903 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          15.411
+alarm.detection_latency_ms 2611.09
+=== /tmp/res/11_watchdog_hang.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98047
+timing.period_us        1000.0
+timing.ticks            26032
+timing.interval_dev_min_us -996.5
+timing.interval_dev_max_us 13789.5
+timing.abs_dev_mean_us  74.11
+timing.abs_dev_p99_us   <=984
+timing.abs_dev_p999_us  <=2139
+timing.deadline_misses  567 (interval > 1.5 x period)
+timing.exec_mean_us     6.22
+timing.exec_max_us      5737.7
+dose.rate_ml_h          10.000
+dose.programmed_ul      24.539
+dose.estimated_ul       24.550
+dose.delivered_truth_ul 24.477
+dose.volume_error_pct   -0.252
+accuracy.steady_flow_error_pct +0.644  (seconds 5..8)
+accuracy.trumpet_02s    min  +0.602 %  max  +0.656 %
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          8.834
+watchdog.cut_after_ms   14.59
+=== /tmp/res/00_timing_guard_default.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+[   3.185 s] ALARM TIMING -> pump stopped (relay open)
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  3
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            19617
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 102495.3
+timing.abs_dev_mean_us  183.63
+timing.abs_dev_p99_us   <=2611
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  962 (interval > 1.5 x period)
+timing.exec_mean_us     7.03
+timing.exec_max_us      11382.0
+dose.rate_ml_h          10.000
+dose.programmed_ul      2.726
+dose.estimated_ul       2.700
+dose.delivered_truth_ul 2.659
+dose.volume_error_pct   -2.470
+final.state             ALARM
+final.alarm             TIMING
+alarm.at_run_s          0.981
+=== /tmp/res/01_closed_10mlh.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97854
+timing.period_us        1000.0
+timing.ticks            60925
+timing.interval_dev_min_us -996.8
+timing.interval_dev_max_us 9127.1
+timing.abs_dev_mean_us  71.69
+timing.abs_dev_p99_us   <=883
+timing.abs_dev_p999_us  <=2325
+timing.deadline_misses  940 (interval > 1.5 x period)
+timing.exec_mean_us     8.88
+timing.exec_max_us      6192.1
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.553
+dose.estimated_ul       160.556
+dose.delivered_truth_ul 161.490
+dose.volume_error_pct   +0.584
+accuracy.steady_flow_error_pct +0.728  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.548 %  max  +1.250 %
+accuracy.trumpet_05s    min  +0.598 %  max  +1.110 %
+accuracy.trumpet_11s    min  +0.617 %  max  +0.888 %
+accuracy.trumpet_19s    min  +0.626 %  max  +0.811 %
+accuracy.trumpet_31s    min  +0.669 %  max  +0.742 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/02_open_10mlh.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | open loop
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    open (encoder only)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            60710
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 32010.7
+timing.abs_dev_mean_us  77.31
+timing.abs_dev_p99_us   <=869
+timing.abs_dev_p999_us  <=3010
+timing.deadline_misses  945 (interval > 1.5 x period)
+timing.exec_mean_us     9.27
+timing.exec_max_us      6091.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.553
+dose.estimated_ul       160.550
+dose.delivered_truth_ul 158.141
+dose.volume_error_pct   -1.502
+accuracy.steady_flow_error_pct -1.500  (seconds 5..57)
+accuracy.trumpet_02s    min  -1.612 %  max  -1.396 %
+accuracy.trumpet_05s    min  -1.554 %  max  -1.461 %
+accuracy.trumpet_11s    min  -1.514 %  max  -1.481 %
+accuracy.trumpet_19s    min  -1.510 %  max  -1.491 %
+accuracy.trumpet_31s    min  -1.509 %  max  -1.495 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/03_closed_100mlh.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98404
+timing.period_us        1000.0
+timing.ticks            61050
+timing.interval_dev_min_us -988.3
+timing.interval_dev_max_us 11444.7
+timing.abs_dev_mean_us  59.67
+timing.abs_dev_p99_us   <=733
+timing.abs_dev_p999_us  <=2460
+timing.deadline_misses  788 (interval > 1.5 x period)
+timing.exec_mean_us     8.79
+timing.exec_max_us      6168.7
+dose.rate_ml_h          100.000
+dose.programmed_ul      1605.527
+dose.estimated_ul       1605.558
+dose.delivered_truth_ul 1606.436
+dose.volume_error_pct   +0.057
+accuracy.steady_flow_error_pct +0.099  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.039 %  max  +0.197 %
+accuracy.trumpet_05s    min  +0.065 %  max  +0.172 %
+accuracy.trumpet_11s    min  +0.075 %  max  +0.129 %
+accuracy.trumpet_19s    min  +0.081 %  max  +0.108 %
+accuracy.trumpet_31s    min  +0.086 %  max  +0.103 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/04_closed_10mlh_cpu_load.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97964
+timing.period_us        1000.0
+timing.ticks            60363
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 23474.7
+timing.abs_dev_mean_us  68.40
+timing.abs_dev_p99_us   <=942
+timing.abs_dev_p999_us  <=3152
+timing.deadline_misses  1100 (interval > 1.5 x period)
+timing.exec_mean_us     8.64
+timing.exec_max_us      5663.2
+dose.rate_ml_h          10.000
+dose.programmed_ul      160.556
+dose.estimated_ul       160.541
+dose.delivered_truth_ul 161.490
+dose.volume_error_pct   +0.582
+accuracy.steady_flow_error_pct +0.736  (seconds 5..57)
+accuracy.trumpet_02s    min  +0.548 %  max  +1.268 %
+accuracy.trumpet_05s    min  +0.598 %  max  +1.167 %
+accuracy.trumpet_11s    min  +0.623 %  max  +0.990 %
+accuracy.trumpet_19s    min  +0.645 %  max  +0.881 %
+accuracy.trumpet_31s    min  +0.650 %  max  +0.783 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/05_inversion_PI_on.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98205
+timing.period_us        1000.0
+timing.ticks            30469
+timing.interval_dev_min_us -996.1
+timing.interval_dev_max_us 116635.5
+timing.abs_dev_mean_us  103.82
+timing.abs_dev_p99_us   <=1167
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  804 (interval > 1.5 x period)
+timing.exec_mean_us     7.87
+timing.exec_max_us      5250.2
+dose.rate_ml_h          10.000
+dose.programmed_ul      77.219
+dose.estimated_ul       77.214
+dose.delivered_truth_ul 77.420
+dose.volume_error_pct   +0.260
+accuracy.steady_flow_error_pct +0.774  (seconds 5..27)
+accuracy.trumpet_02s    min  +0.332 %  max  +2.420 %
+accuracy.trumpet_05s    min  +0.368 %  max  +1.765 %
+accuracy.trumpet_11s    min  +0.427 %  max  +1.121 %
+accuracy.trumpet_19s    min  +0.561 %  max  +0.834 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/06_inversion_PI_off.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_NONE | closed loop
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97949
+timing.period_us        1000.0
+timing.ticks            31001
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 6809.9
+timing.abs_dev_mean_us  86.82
+timing.abs_dev_p99_us   <=1012
+timing.abs_dev_p999_us  <=2878
+timing.deadline_misses  883 (interval > 1.5 x period)
+timing.exec_mean_us     7.40
+timing.exec_max_us      6338.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      77.219
+dose.estimated_ul       77.232
+dose.delivered_truth_ul 77.519
+dose.volume_error_pct   +0.388
+accuracy.steady_flow_error_pct +0.679  (seconds 5..27)
+accuracy.trumpet_02s    min  +0.512 %  max  +0.998 %
+accuracy.trumpet_05s    min  +0.541 %  max  +0.894 %
+accuracy.trumpet_11s    min  +0.600 %  max  +0.757 %
+accuracy.trumpet_19s    min  +0.629 %  max  +0.705 %
+final.state             IDLE
+final.alarm             NONE
+=== /tmp/res/07_fault_occlusion.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+[  15.000 s] injecting fault 0x1
+[  16.305 s] ALARM OCCLUSION -> pump stopped (relay open)
+[  16.305 s] detection latency from fault: 1303.75 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90037
+timing.period_us        1000.0
+timing.ticks            26413
+timing.interval_dev_min_us -988.6
+timing.interval_dev_max_us 31524.6
+timing.abs_dev_mean_us  65.52
+timing.abs_dev_p99_us   <=943
+timing.abs_dev_p999_us  <=2965
+timing.deadline_misses  475 (interval > 1.5 x period)
+timing.exec_mean_us     6.40
+timing.exec_max_us      3894.6
+dose.rate_ml_h          10.000
+dose.programmed_ul      39.172
+dose.estimated_ul       39.198
+dose.delivered_truth_ul 35.209
+dose.volume_error_pct   -10.118
+accuracy.steady_flow_error_pct -12.424  (seconds 5..14)
+accuracy.trumpet_02s    min -59.554 %  max  +1.232 %
+accuracy.trumpet_05s    min -23.262 %  max  +1.110 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.104
+alarm.detection_latency_ms 1303.75
+=== /tmp/res/08_fault_air.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+[  15.000 s] injecting fault 0x2
+[  15.005 s] ALARM AIR_IN_LINE -> pump stopped (relay open)
+[  15.005 s] detection latency from fault: 3.98 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97943
+timing.period_us        1000.0
+timing.ticks            26254
+timing.interval_dev_min_us -971.9
+timing.interval_dev_max_us 30189.1
+timing.abs_dev_mean_us  74.26
+timing.abs_dev_p99_us   <=985
+timing.abs_dev_p999_us  <=2250
+timing.deadline_misses  669 (interval > 1.5 x period)
+timing.exec_mean_us     6.67
+timing.exec_max_us      3746.7
+dose.rate_ml_h          10.000
+dose.programmed_ul      35.564
+dose.estimated_ul       35.581
+dose.delivered_truth_ul 35.021
+dose.volume_error_pct   -1.526
+accuracy.steady_flow_error_pct +0.759  (seconds 5..12)
+accuracy.trumpet_02s    min  +0.638 %  max  +0.836 %
+accuracy.trumpet_05s    min  +0.735 %  max  +0.807 %
+final.state             ALARM
+final.alarm             AIR_IN_LINE
+alarm.at_run_s          12.804
+alarm.detection_latency_ms 3.98
+=== /tmp/res/09_fault_runaway.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+[  15.000 s] injecting fault 0x8
+[  15.120 s] ALARM OVER_INFUSION -> pump stopped (relay open)
+[  15.120 s] detection latency from fault: 119.00 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90050
+timing.period_us        1000.0
+timing.ticks            26793
+timing.interval_dev_min_us -940.6
+timing.interval_dev_max_us 8066.6
+timing.abs_dev_mean_us  39.44
+timing.abs_dev_p99_us   <=369
+timing.abs_dev_p999_us  <=1341
+timing.deadline_misses  187 (interval > 1.5 x period)
+timing.exec_mean_us     6.08
+timing.exec_max_us      4158.5
+dose.rate_ml_h          10.000
+dose.programmed_ul      35.886
+dose.estimated_ul       41.643
+dose.delivered_truth_ul 42.108
+dose.volume_error_pct   +17.338
+accuracy.steady_flow_error_pct +0.682  (seconds 5..12)
+accuracy.trumpet_02s    min  +0.476 %  max  +0.908 %
+accuracy.trumpet_05s    min  +0.642 %  max  +0.764 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          12.920
+alarm.detection_latency_ms 119.00
+=== /tmp/res/10_fault_freeflow.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+[  15.001 s] injecting fault 0x4
+[  17.613 s] ALARM OVER_INFUSION -> pump stopped (relay open)
+[  17.613 s] detection latency from fault: 2611.09 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09989
+timing.period_us        1000.0
+timing.ticks            26385
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 6421.1
+timing.abs_dev_mean_us  75.83
+timing.abs_dev_p99_us   <=967
+timing.abs_dev_p999_us  <=2510
+timing.deadline_misses  533 (interval > 1.5 x period)
+timing.exec_mean_us     7.44
+timing.exec_max_us      7390.3
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.806
+dose.estimated_ul       42.825
+dose.delivered_truth_ul 102.103
+dose.volume_error_pct   +138.527
+accuracy.steady_flow_error_pct +38.247  (seconds 5..15)
+accuracy.trumpet_02s    min  +0.404 %  max +171.242 %
+accuracy.trumpet_05s    min  +0.519 %  max +75.903 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          15.411
+alarm.detection_latency_ms 2611.09
+=== /tmp/res/11_watchdog_hang.out ===
+dropkitd: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop
+[  11.050 s] ALARM WATCHDOG -> pump stopped (relay open)
+[  15.001 s] control loop HANGS for 300 ms (fault injection)
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+loop                    closed (encoder + flow sensor fusion)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98047
+timing.period_us        1000.0
+timing.ticks            26032
+timing.interval_dev_min_us -996.5
+timing.interval_dev_max_us 13789.5
+timing.abs_dev_mean_us  74.11
+timing.abs_dev_p99_us   <=984
+timing.abs_dev_p999_us  <=2139
+timing.deadline_misses  567 (interval > 1.5 x period)
+timing.exec_mean_us     6.22
+timing.exec_max_us      5737.7
+dose.rate_ml_h          10.000
+dose.programmed_ul      24.539
+dose.estimated_ul       24.550
+dose.delivered_truth_ul 24.477
+dose.volume_error_pct   -0.252
+accuracy.steady_flow_error_pct +0.644  (seconds 5..8)
+accuracy.trumpet_02s    min  +0.602 %  max  +0.656 %
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          8.834
+watchdog.cut_after_ms   14.59
+=== DROPKIT ALL DONE ===
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:21
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
