@@ -427,13 +427,33 @@ make qnx ARCH=aarch64le                # → ARM64 targets (untested)
 
 Get `build/qnx-x86_64/` and `scripts/` onto the target. With a working network, `scp` into a
 QEMU image made by `mkqnximage --type=qemu --ssh-ident=none` is simplest. In our image `sshd`
-crashed, so we @@TRANSFER@@ and ran everything from the serial console. Then, as root:
+crashed, so we baked the binaries into the image and ran everything from the serial console.
+In the `mkqnximage` working folder (paths shortened to `<repo>`):
+
+```sh
+# local/snippets/data_files.custom: one line per file, copied to /data/dropkit in the image
+[uid=0 gid=0 perms=0755] dropkit/dropkitd=<repo>/build/qnx-x86_64/dropkitd
+#   ... same for dropkit-hwsim dropkit-wd dropkit-load dropkit-comm dropkit-ctl test_core
+[uid=0 gid=0 perms=0755] dropkit/run_demo.sh=<repo>/scripts/run_demo.sh
+# local/snippets/post_start.custom: runs at boot, prints the results to the serial console
+cd /data/dropkit && DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 DK_SENSOR_STALE_MS=200 sh run_demo.sh ./ /tmp/res 60
+cat /tmp/res/summary.txt /tmp/res/*.report
+
+source ~/qnx800/qnxsdp-env.sh && mkqnximage --build --noprompt
+qemu-system-x86_64 -smp 4 -cpu max -m 2G -nographic -kernel output/ifs.bin \
+  -drive file=output/disk-qemu.vmdk,if=ide -serial mon:stdio \
+  -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
+  -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0
+```
+
+To run by hand instead, leave `post_start.custom` out and, as root in `/data/dropkit`:
 
 ```sh
 ./dropkit-hwsim &          # virtual pump + sensors (owns /dropkit_hw)
-./dropkit-wd &             # independent watchdog (dropkitd refuses to start without it)
+./dropkit-wd &             # independent watchdog (dropkitd refuses to start without it);
+                           #   on QEMU without KVM: ./dropkit-wd -t 100000 &
 ./dropkitd -s -X -F &      # controller; strict commands; no /dev/dropkit of its own;
-                           #   -F accepts the test commands used below; add -T 0 on QEMU without KVM
+                           #   -F accepts the test commands used below; on QEMU without KVM add -T 0 -S 200
 ./dropkit-comm &           # separate process that owns /dev/dropkit
 
 ./dropkit-ctl status                  # same as: cat /dev/dropkit
@@ -442,13 +462,14 @@ crashed, so we @@TRANSFER@@ and ran everything from the serial console. Then, as
 ./dropkit-ctl bolus 0.5               # bolus at the entry's capped bolus rate
 ./dropkit-ctl -a 5000 bolus 0.1       # 5 s old → rejected (ETIMEDOUT)
 ./dropkit-ctl -s 1 bolus 0.1          # old sequence number → rejected (EALREADY)
-./dropkit-ctl -a 5000 -s 2 stop       # stale and old, but stop is always accepted
+./dropkit-ctl -a 5000 -s 2 stop       # stale and old, but a stop is accepted whatever its envelope
 ./dropkit-ctl start 10
 ./dropkit-ctl fault occlusion         # clamp the simulated line → OCCLUSION alarm, plunger backs off
 ./dropkit-ctl fault clear ; ./dropkit-ctl reset
 ./dropkit-ctl start 10 ; sleep 5      # the watchdog only arms while the motor relay is closed
 ./dropkit-ctl hang 300                # freeze the control loop 300 ms → watchdog cuts the relay
-./dropkit-ctl reset ; ./dropkit-ctl status   # only the watchdog releases its latch
+./dropkit-ctl reset                   # EINPROGRESS: asks the watchdog to release its latch
+sleep 1; ./dropkit-ctl reset ; ./dropkit-ctl status   # alarm cleared, watchdog=ok
 ```
 
 Without `-s`, plain `echo "start 10" > /dev/dropkit` also works; without `-X`, `dropkitd` serves

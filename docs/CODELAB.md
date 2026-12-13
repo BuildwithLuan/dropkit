@@ -72,7 +72,9 @@ the source that uses one QNX mechanism, explains it, and has you run it and read
 
 5. Put `build/qnx-x86_64/*` and `scripts/run_demo.sh` on the target and work as `root` in that
    folder. With networking, `scp` to the address `mkqnximage --getip` prints is simplest. In our
-   image `sshd` crashed at boot, so we @@TRANSFER_CODELAB@@.
+   image `sshd` crashed at boot, so we copied the files into the image itself with a
+   `local/snippets/data_files.custom` entry per binary and rebuilt it with `mkqnximage --build`
+   (the README's "Run on the target" shows the exact lines); they appear in `/data/dropkit`.
 
 **Process hygiene.** Every step starts the processes it needs and stops them at the end, so the
 steps can be run in order. `dropkit-hwsim` refuses to start if another one is running; if a
