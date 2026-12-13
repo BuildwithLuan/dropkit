@@ -157,7 +157,7 @@ void dk_busy_ns(uint64_t ns)
 
 const char *dk_os_name(void)
 {
-    static char b[200]; struct utsname u;
+    static char b[800]; struct utsname u;
     if (uname(&u) == 0) snprintf(b, sizeof b, "%s %s %s", u.sysname, u.release, u.machine);
     else snprintf(b, sizeof b, "unknown");
     return b;

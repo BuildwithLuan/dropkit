@@ -8,6 +8,11 @@ misses. The timing supervisor (3 consecutive late ticks) stopped the pump within
 every scenario, before any injected fault. This is the intended safe behaviour on an untrustworthy
 timebase, but it means the accuracy and fault scenarios were not exercised in this run. See run 2.
 
-Files: platform.txt (`uname -a`, `pidin info`) and summary-part1.txt (scenarios 01-06, copied
-from the run's console output). The rest of the console output was not transferable from the
-test environment's chat.
+Files:
+- build-qnx.log: the full `make qnx` output (qcc 8.0, one harmless -Wformat-truncation warning,
+  fixed afterwards);
+- qnx-serial.log: the complete QEMU serial console (boot, all 11 scenario reports, alarms);
+- platform.txt: `uname -a` and `pidin info`;
+- summary-part1.txt: scenarios 01-06 as printed in the chat;
+- host-make-test-in-muse-vm.txt: `make test` on the Linux build host.
+The boot log's `sshd ... Memory fault` comes from the stock QEMU image, not from DropKit.
