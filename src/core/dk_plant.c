@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "dk_plant.h"
+#include "dk_hw.h"
+#include <math.h>
+
+static uint64_t xs(uint64_t *s) { uint64_t x = *s; x ^= x << 13; x ^= x >> 7; x ^= x << 17; return *s = x; }
+static double u01(uint64_t *s) { return ((xs(s) >> 11) + 0.5) * (1.0 / 9007199254740992.0); }
+double dk_gauss(uint64_t *s) { return sqrt(-2.0 * log(u01(s))) * cos(6.283185307179586 * u01(s)); }
+
+void dk_plant_init(dk_plant_t *p, uint64_t seed)
+{
+    *p = (dk_plant_t){0};
+    p->gain_true    = 0.985;  /* syringe 1.5 % smaller than its label: a real-world tolerance */
+    p->compliance   = 0.10;   /* uL/mmHg */
+    p->resistance   = 2.0;    /* mmHg/(uL/s): ~6 mmHg at 10 mL/h, ~56 mmHg at 100 mL/h */
+    p->flow_noise   = 0.30;   /* uL/s per 1 ms sample (thermal MEMS flow sensor class) */
+    p->flow_offset  = 0.04;   /* uL/s */
+    p->offset_drift = 0.0002; /* uL/s per s */
+    p->press_noise  = 1.0;
+    p->rng = seed ? seed : 0x9E3779B97F4A7C15ull;
+}
+
+void dk_plant_inject_air(dk_plant_t *p, double ul) { p->air_left_ul += ul; }
+
+void dk_plant_step(dk_plant_t *p, double dt, int64_t rate_msps, int enable, uint32_t faults)
+{
+    /* 1. stepper driver: phase accumulator turns a rate into whole microsteps */
+    int64_t steps = 0;
+    if (enable) {
+        if (faults & DK_FAULT_RUNAWAY) rate_msps = 1111111; /* broken driver ignores commands: full speed, 200 mL/h */
+        p->step_acc_milli += (int64_t)llround((double)rate_msps * dt);
+        steps = p->step_acc_milli / 1000;
+        p->step_acc_milli -= steps * 1000;
+        if (steps < 0) steps = 0;                            /* no retraction in this model */
+    } else {
+        p->step_acc_milli = 0;
+    }
+    p->steps += (uint64_t)steps;
+
+    /* 2. fluid line: syringe pushes into a compliant line drained through a resistance */
+    p->stored_ul += (double)steps * DK_UL_PER_STEP_NOM * p->gain_true;
+    p->pressure = p->stored_ul / p->compliance;
+    double r = (faults & DK_FAULT_OCCLUSION) ? p->resistance * 2000.0 : p->resistance;
+    double out = (p->pressure / r) * dt;
+    if (out > p->stored_ul) out = p->stored_ul;
+    if (out < 0) out = 0;
+    p->stored_ul -= out;
+
+    double liquid = out;
+    p->bubble = 0;
+    if (p->air_left_ul > 0) {             /* air passes the sensor instead of liquid */
+        double a = out < p->air_left_ul ? out : p->air_left_ul;
+        p->air_left_ul -= a; liquid -= a; p->bubble = 1;
+        if (out == 0) p->bubble = 1;
+    }
+    if (faults & DK_FAULT_FREEFLOW) liquid += 5.0 * dt;      /* siphon: 18 mL/h uncontrolled */
+    p->delivered_ul += liquid;
+
+    /* 3. sensors */
+    p->flow_offset += p->offset_drift * dt * (dk_gauss(&p->rng) > 0 ? 1 : -1);
+    double f = liquid / dt;
+    if (p->bubble) f = 0.0;               /* thermal sensor sees air: no liquid signal */
+    f += p->flow_offset + p->flow_noise * dk_gauss(&p->rng);
+    p->meas_flow  = floor(f * 100.0 + 0.5) / 100.0;          /* 0.01 uL/s quantization */
+    p->meas_press = p->pressure + p->press_noise * dk_gauss(&p->rng);
+}
