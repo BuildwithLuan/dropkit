@@ -165,7 +165,7 @@ int main(void)
         double ec = accuracy(1, 0, rates[i], 300, 7 + i, &lo, &hi);
         double ek = accuracy(1, 1, rates[i], 300, 7 + i, &lo2, &hi2);
         printf("  %7.1f   %+8.3f %%   %+8.3f %%    %+8.3f %%   %+7.2f .. %+7.2f %%\n", rates[i], eo, ec, ek, lo2, hi2);
-        CHECK(fabs(eo + 1.5) < 0.4, "open loop should show the -1.5 %% syringe error (%.3f)", eo);
+        CHECK(fabs(eo + 1.5) < (rates[i] < 1.0 ? 0.5 : 0.4), "open loop should show the -1.5 %% syringe error (%.3f)", eo);  /* 0.5 mL/h: 300 s is 42 uL, start-up volume shows */
         CHECK(fabs(ek) < 0.5, "calibrated closed loop error too large at %.1f mL/h (%.3f)", rates[i], ek);
         if (rates[i] >= 10.0) CHECK(fabs(ec) < 0.3, "closed loop error too large at %.1f mL/h", rates[i]);
     }
@@ -431,6 +431,23 @@ int main(void)
         int was = s->c.line_live; dk_ctrl_tick(&s->c, &in);
         printf("  priming, one 12 ms tick at +5 mmHg -> line %s\n", s->c.line_live ? "LIVE" : "not live");
         CHECK(!was && !s->c.line_live, "a single pressure sample ended the fast start");
+    }
+    {   /* fast start under stalls (run 6, scenario 04): after each long gap the 10 ms filter follows
+         * one raw sample. 40 fresh samples 12 ms apart, every other one +2.5 mmHg (noise), each
+         * also repeated twice as stale -> not line contact; then normal ticks finish the prime */
+        sim_t *s = &S; sim_init(s, 33, 1); s->c.timing_alarm_n = 0; s->c.stale_s = 0.2;   /* emulator settings */
+        sim_start(s, 10.0, 0); sim_run(s, 2.05);
+        for (int k = 0; k < 120; k++) {
+            dk_inputs_t in = { .dt = 12e-3, .encoder = s->p.steps, .flow = s->p.meas_flow,
+                               .pressure = s->c.p0 + ((k / 3) % 2 ? 2.5 : 0.0),
+                               .relay_on = s->c.out_enable, .sensor_stale = k % 3 != 0 };
+            dk_ctrl_tick(&s->c, &in);
+        }
+        printf("  priming, 40 stalled fresh samples, every other one +2.5 mmHg (+ stale repeats) -> line %s\n", s->c.line_live ? "LIVE" : "not live");
+        CHECK(!s->c.line_live, "stalled noisy samples ended the fast start");
+        sim_run(s, 3.0);
+        printf("  then normal ticks: line %s, prime %.1f uL (slack 15), state %s\n", s->c.line_live ? "live" : "NOT live", s->c.prime_ul, dk_state_name(s->c.state));
+        CHECK(s->c.line_live && s->c.prime_ul > 12.0, "fast start did not finish after the stall");
     }
     {   /* a bolus cut short by an alarm is reported as aborted, not completed */
         sim_t *s = &S; sim_init(s, 25, 1);

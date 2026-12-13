@@ -15,7 +15,10 @@
 #define GAIN_WARMUP 3.0     /* s after the line is live: skip the compliance transient */
 #define GAIN_LO     0.95    /* plausible syringe gain range: a fault outside it is not learned */
 #define GAIN_HI     1.05
-#define LIVE_HOLD   0.003   /* s the filtered pressure must stay above LIVE_DP (one late sample is not contact) */
+#define LIVE_HOLD   0.003   /* s the filtered pressure must stay above LIVE_DP ... */
+#define LIVE_HOLD_N 5      /* ... over this many consecutive fresh samples: after a stall the
+                               10 ms filter follows single raw samples (sd 1 mmHg), and a repeated
+                               stale sample is not new evidence */
 #define GAIN_MIN_RATE 2.77  /* uL/s (10 mL/h): below this the flow sensor zero error
                                (about 0.01 uL/s after a 2 s zero) biases the gain by
                                more than 0.3 %; keep the gain learned at a higher rate
@@ -95,7 +98,7 @@ void dk_ctrl_start(dk_ctrl_t *c, double rate_ml_h, double vtbi_ml)
     c->win_step = c->win_sens = c->fast_step = c->fast_sens = 0;
     c->bubble_t = c->freeflow_t = 0; c->late_run = c->stale_run = 0; c->stale_t = 0;
     c->bolus_left_ul = c->bolus_given_ul = 0; c->bolus_aborted = 0;
-    c->line_live = 0; c->live_hold_t = 0;
+    c->line_live = 0; c->live_hold_t = 0; c->live_hold_n = 0;
     c->g_start = c->g_hat;
     enter(c, DK_ZEROING);
 }
@@ -216,8 +219,12 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
 
     /* ---- line establishment: drive slack is taken up before fluid moves ---- */
     if (!c->line_live) {
-        c->live_hold_t = c->p_fast > c->p0 + LIVE_DP ? c->live_hold_t + dt_obs : 0;
-        if (c->live_hold_t >= LIVE_HOLD || c->sens_ul > LIVE_SENS_UL) {
+        if (!in->sensor_stale) {
+            /* the raw sample too: the filter carries one high sample over several ticks */
+            if (c->p_fast > c->p0 + LIVE_DP && in->pressure > c->p0 + LIVE_DP) { c->live_hold_t += dt_obs; c->live_hold_n++; }
+            else { c->live_hold_t = 0; c->live_hold_n = 0; }
+        }
+        if ((c->live_hold_t >= LIVE_HOLD && c->live_hold_n >= LIVE_HOLD_N) || c->sens_ul > LIVE_SENS_UL) {
             c->line_live = 1; c->live_t = c->t_run;
             c->sens_live_ul = c->sens_ul; c->cmd_live_ul = c->cmd_ul;
             if (c->fast_start) {

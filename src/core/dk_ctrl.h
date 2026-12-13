@@ -55,6 +55,7 @@ typedef struct {
     double   g_hat;            /* estimated real/nominal syringe gain */
     double   g_start;          /* g_hat when this run started: restored on an alarm (a fault corrupts the window) */
     double   live_hold_t;      /* s the 10 ms pressure filter has stayed above the line-contact level */
+    int      live_hold_n;      /* ... and for this many consecutive fresh sensor samples */
     double   win_step, win_sens;
     double   fast_step, fast_sens;
     double   integ;
