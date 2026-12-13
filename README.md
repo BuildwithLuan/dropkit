@@ -88,8 +88,8 @@ flowchart LR
   The server thread receives at the client's priority (QNX message-driven priority). The
   command handlers in `dropkitd` (`/dev/dropkit` write and the message channel) then drop to the
   I/O priority before taking the shared lock, so a high-priority client cannot run commands above
-  the control loop. Status reads (`io_read`) and the separate `dropkit-comm` process do not drop
-  their priority yet (see Limitations).
+  the control loop. Status reads (`io_read`) drop too. The separate `dropkit-comm` process does
+  not drop its priority yet (see Limitations).
   By default `dropkitd` serves it itself. With `dropkitd -X`, a separate **`dropkit-comm`**
   process owns `/dev/dropkit` and forwards each request to the controller's `dropkit-ctl`
   channel with `MsgSend`. All validation stays in the controller; the comm process only carries
@@ -171,9 +171,9 @@ short.
 
 | Hazard | Detection (every 1 ms tick) | Action |
 |---|---|---|
-| Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s. The early check needs > 2 µL of steps per second, so it acts only above about 7 mL/h; at 1 mL/h the independent flow channel (UNDER_INFUSION) caught a simulated occlusion after 24 s | Forward drive stopped **in the same tick**, alarm latched. Then the plunger backs off by the volume stored in the line (pressure rise × the set's nominal compliance), so much less is released when the line opens. The back-off is supervised by the watchdog and stops after 2 s even if the motor does not move |
+| Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s. The early check needs > 2 µL of steps per second, so it acts only above about 7 mL/h; at 1 mL/h the independent flow channel (UNDER_INFUSION) caught a simulated occlusion injected 30 s after start after 24 s | Forward drive stopped **in the same tick**, alarm latched. Then the plunger backs off by the volume stored in the line (pressure rise × the set's nominal compliance), so much less is released when the line opens. The back-off is supervised by the watchdog and stops after 2 s even if the motor does not move |
 | Air in line | Air detector active ≥ 5 ms (one sample counts for at most 2 periods) | Motor stopped, line clamp closed |
-| Over-infusion / runaway motor | Fused volume > programme + (2 % + 5 µL), or sensor volume > programme + 2× that | Motor stopped, line clamp closed (the motor alone cannot stop a siphon) |
+| Over-infusion / runaway motor | Fused volume > programme + (2 % + 5 µL), or sensor volume > programme + 2× that. The margin grows with the volume already given, so detection gets slower late in a long infusion (see Limitations) | Motor stopped, line clamp closed (the motor alone cannot stop a siphon) |
 | Free flow | Flow sensor > 1.5 µL/s while the pump is not driving (after 3 s settle); auto-zero refuses a moving line. While the pump runs, the independent sensor-volume check catches it as OVER_INFUSION | Motor stopped, line clamp closed |
 | Under-infusion / no line | Sensor volume < 50 % of the programme after 30 s; or no pressure after 60 µL of fast start, or after 10 s of fast start (motor not moving) | Motor stopped |
 | Sensors not updating | No new consistent sensor sample for 20 consecutive ticks **and** 20 ms (`-S ms`; one sample counts for at most 2 periods, so queued ticks after a stall do not count as time) | Motor stopped (SENSOR_STALE) |
@@ -182,12 +182,17 @@ short.
 | Bad command | Replayed/out-of-order sequence number, sequence jump > 1 h of µs, timestamp > 500 ms old or > 100 ms ahead, no envelope in strict mode, malformed numbers, more than one line or an embedded NUL, over-long writes | Command rejected (`EALREADY`, `ERANGE`, `ETIMEDOUT`, `EACCES`, `EINVAL`, `E2BIG`); `stop` is the exception and is accepted whatever its envelope |
 | Corrupted library or mismatched parts | Start-up self-test: drug-library CRC against the release value, hardware protocol version, hwsim software version | `start` refused (`EIO`) |
 | Timing failure | 3 consecutive ticks later than 1.5 × period, or one single interval longer than 10 periods (`-T n`; `-T 0` disables both for emulated targets) | Motor stopped (TIMING) |
-| Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms (`-t us`) while the relay is closed | Watchdog latches, opens the relay and closes the clamp. The controller latches WATCHDOG when it resumes. On `SIGTERM`/`SIGINT` the control thread writes the safe state (relay open, clamp closed) as its last output before `dropkitd` exits |
+| Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms (`-t us`) while the relay is closed | Watchdog latches, opens the relay and closes the clamp. The controller latches WATCHDOG when it resumes and keeps the clamp closed. On `SIGTERM`/`SIGINT` the control thread writes the safe state (relay open, clamp closed) as its last output before `dropkitd` exits |
 
 Alarms latch. `reset` is refused without a fresh sensor sample (`EIO`) and while the controller's
 own sensors still show the hazard (air at the detector, flow with the pump off, pressure more than
-50 mmHg above the zero). An
-occlusion that persists after the back-off is caught again on the next start.
+50 mmHg above the zero). At high rates an alarm that closes the clamp traps that much pressure
+between plunger and clamp; then `reset` backs the plunger off behind the closed clamp first
+(`EINPROGRESS`) and the operator repeats `reset` (`test_core`: 100 mL/h, +54.5 mmHg trapped →
+−1.6 mmHg after the back-off). A back-off stops at once if the motor moves forward. Any alarm
+also restores the syringe-gain estimate to its value at the start of the run, because the fault
+was inside the estimator's window. An occlusion that persists after the back-off is caught again
+on the next start.
 
 ## Results
 
@@ -366,6 +371,25 @@ partly:
 - **Free flow while infusing** is caught by the volume channel after about 3 s. A faster
   flow-versus-steps detector was not built: it falsely alarms when the line relaxes after a
   bolus unless the compliance is known well.
+- **Detection times depend on when the fault starts.** Over-infusion, runaway and free flow
+  while infusing are checked against a volume margin of 2 % of everything programmed so far
+  plus 5 µL (UNDER_INFUSION likewise uses a cumulative ratio). Every measured time here comes from
+  a fault injected 15–30 s after start. By hand calculation, after one hour at 10 mL/h the
+  margin is about 205 µL: a runaway would take about 4 s and a 5 µL/s siphon about 80 s, instead
+  of 0.1 s and 3 s. A moving-window check was not built. At 1 mL/h an occlusion is caught by the
+  pressure limit or the flow channel, which can take minutes.
+- **Long low-rate infusions.** The independent sensor channel integrates the residual sensor
+  zero error without bound. The longest test is 300 s; whether 0.5 mL/h runs for hours raise a
+  false OVER_INFUSION is not tested.
+- **Free flow with the pump idle** uses single raw samples (1.5 µL/s for 200 ms in a row); a
+  slow siphon just above that level (about 5–7 mL/h) is unlikely to be caught. A filtered or
+  volume-based check was not built.
+- **Command priority.** Commands, including `stop`, are handled at the I/O priority (10). A
+  CPU-bound task above 10 delays them; a `stop` pulse to the control thread's channel is
+  design-only.
+- **1 ms timer basis.** Both 1 ms timers use the default clock period; `ClockPeriod()` and timer
+  tolerance are not set. The simulated hardware and the controller wake on the same tick, which
+  is why the controller sometimes re-reads the sensor sample (`sensor_retries` in each report).
 - **Low rates** need the calibration prime; without it they carry the syringe error (≈ −1.5 %).
   The early occlusion check is inactive below about 7 mL/h.
 - **Watchdog and shared memory.** The watchdog is a process on the same OS and CPUs, with a

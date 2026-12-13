@@ -205,6 +205,7 @@ sleep 15; cat /dev/dropkit            # state=RUNNING, estimated_ul climbs; syri
                                       #   from 1.0 towards 0.985 once the line has been live 3 s
 echo "fault occlusion" > /dev/dropkit; sleep 3; cat /dev/dropkit   # alarm=OCCLUSION, relay=open
 echo "fault clear" > /dev/dropkit; echo reset > /dev/dropkit; cat /dev/dropkit   # state=IDLE
+# (at high rates a clamp-closing alarm traps pressure: the first reset backs the plunger off and answers EINPROGRESS; repeat it)
 kill $DK; wait $DK                    # keep hwsim and the watchdog for Step 4
 ```
 
@@ -229,7 +230,7 @@ control thread spent blocked on the mutex.
 
 ```sh
 ./dropkit-load -p 30 -c 0 -b 20 -i 1 & LD=$!
-./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000 -n    # PTHREAD_PRIO_NONE    → expect waits up to the hog's 20 ms burst
+./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000 -n    # PTHREAD_PRIO_NONE    → expect much longer waits (tens of ms; the emulator adds its own stalls)
 ./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000       # PTHREAD_PRIO_INHERIT → expect waits near the 2 ms critical section
 kill $LD
 ```

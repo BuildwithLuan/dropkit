@@ -121,7 +121,7 @@ values are illustrative, not clinical.
 
 - **Sensor zero at low rates.** At 1 mL/h the flow signal (0.28 µL/s) is smaller than the
   per-sample noise, and a 2 s auto-zero leaves about 0.01 µL/s of offset. Learning the syringe
-  gain there gave errors of up to about 1 % across seeds. We learn only at ≥ 10 mL/h and use a calibration
+  gain there would be biased by more than 0.3 % (estimate from that offset). We learn only at ≥ 10 mL/h and use a calibration
   prime for lower rates, because the gain belongs to the syringe, not to the rate. The zero is
   also refused while the line is still draining.
 - **Line compliance.** A soft line stores fluid, so the sensor lags the motor. The gain
@@ -136,7 +136,7 @@ values are illustrative, not clinical.
   19 µL remains (host test).
 - **Honest timing in a VM.** Our test target was QEMU without KVM. Its emulated timebase stalls
   for tens to hundreds of ms. DropKit's timing guard refused to dose (correct, but it hid every
-  other result), and in run 4 a 324 ms stall tripped the watchdog. We made the guard
+  other result), and in run 5 a 458 ms stall tripped the watchdog. We made the guard
   thresholds configurable for emulators, kept one scenario at the default, and report emulator
   jitter as emulator jitter.
 
@@ -148,8 +148,9 @@ values are illustrative, not clinical.
 
 ## What we learned
 
-The QNX message-passing model makes the "device as a file" interface almost free. It also propagates the client's priority to the server thread, so we
-drop it again after each receive. Writing the priority plan first made the rest of the design
+The QNX message-passing model makes the "device as a file" interface almost free. It also propagates the client's priority to the server thread, so the
+controller's command and status handlers drop it before taking the shared lock (the separate
+comm process does not yet). Writing the priority plan first made the rest of the design
 obvious.
 
 ## What's next
