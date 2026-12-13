@@ -31,4 +31,18 @@ Notes:
   (+0.06 %) in 60.0 s.
 - `Memory fault (core dumped)` near the top of the serial log is the image's `sshd` at boot.
 
-Follow-up run 5b (v5.1): see below once available.
+Follow-up run 5b (v5.1): see the section at the end.
+
+## Run 5b — v5.1 (sw 1.3.1), selected scenarios
+
+Files: `qnx-serial-run5b.log`, `build-qnx-v5.1.log` (0 warnings), `results-host-test-v5.1.txt`.
+Same emulator settings as run 5, scenarios 05, 06, 13 and 24.
+
+| Scenario | Result |
+|---|---|
+| 05 / 06 priority inversion | both stopped by SENSOR_STALE (at 0.45 s and 0.90 s of the run); longest mutex wait 2.9 ms / 22.5 ms. In 05 the motor stop reached the simulated hardware 27 ms after the alarm, so the hwsim process itself was starved under TCG |
+| 13 plain start 1 mL/h | UNDER_INFUSION at 32.6 s (safe direction) |
+| 24 bolus 1 mL, 200 mL/h | completed: 999.0 µL above basal (−0.10 %), 18 s |
+
+Consequences in v5.2: one sample counts for at most two periods in every time-based check, and
+the stale-sensor time became configurable (`-S`, `DK_SENSOR_STALE_MS=200` on emulators).
