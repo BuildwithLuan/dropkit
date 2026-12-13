@@ -127,7 +127,7 @@ short.
 | Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s | Motor rate 0 + relay open **in the same tick**, alarm latched |
 | Air in line | Air detector active ≥ 5 ms | Same |
 | Over-infusion / runaway motor | Fused volume > programme + (2 % + 5 µL), or sensor volume > programme + 2× that | Same |
-| Free flow | Flow sensor > 1.5 µL/s while the pump is not driving (after 3 s settle) | Same |
+| Free flow | Flow sensor > 1.5 µL/s while the pump is not driving (after 3 s settle); auto-zero refuses a moving line and alarms after 5 s. While the pump runs, the independent sensor-volume check catches it as OVER_INFUSION | Same |
 | Under-infusion | Sensor volume < 50 % of the programme after 30 s | Same |
 | Timing failure | 3 consecutive ticks later than 1.5 × period | Same |
 | Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms | Watchdog opens the relay. The controller latches WATCHDOG when it resumes. |
