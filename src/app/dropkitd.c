@@ -58,9 +58,10 @@ static struct {
     int    no_relief, no_clamp, no_fast, strict, no_dev;
     unsigned max_age_ms;
     int    test_cmds, no_wd_check;
+    double stale_ms;           /* sensor-stale alarm time (ms); 0 = default 20 */
 } opt = { 63, 10, 10, -1, 1, 0, 0, 3, 1000, 10.0, 0, 0, -1, -1, 0, 0,
           "/tmp/dropkit_log.csv", "/tmp/dropkit_report.txt",
-          "generic", 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 500, 0, 0 };
+          "generic", 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 500, 0, 0, 0 };
 
 static dk_hw_t        *hw;
 static pthread_mutex_t lock;
@@ -92,6 +93,8 @@ static uint64_t lock_wait_max_ns, lock_wait_over100us, jit_excluded;
 static uint64_t sensor_retries;
 static dk_inputs_t last_in;            /* last sensor sample the controller saw (for reset checks) */
 static double  wd_seen_t = -1;         /* t_now when the watchdog heartbeat last changed (-1 never) */
+static double  fresh_t = -1;           /* t_now of the last fresh sensor sample (-1 never) */
+static int     term_req, term_ack;     /* SIGTERM: request / control thread wrote the safe state */
 static uint64_t wd_hb_last;
 static int     ctrl_policy = -1, ctrl_prio_actual = -1, ctrl_pin_rc, mutex_proto_ok = 1;
 
@@ -150,7 +153,15 @@ static int parse_fault(const char *s, uint32_t *bits)
 static int do_cmd(const char *body)
 {
     char w[4][32] = {{0}};
-    int n = sscanf(body, "%31s %31s %31s %31s", w[0], w[1], w[2], w[3]);
+    int n = 0;
+    for (const char *p = body; *p; ) {                     /* at most 4 tokens of < 32 chars */
+        while (*p == ' ' || *p == '\t') p++;
+        if (!*p) break;
+        if (n == 4) return EINVAL;
+        size_t k = 0;
+        while (*p && *p != ' ' && *p != '\t') { if (k == sizeof w[0] - 1) return EINVAL; w[n][k++] = *p++; }
+        n++;
+    }
     if (n <= 0) return EINVAL;
     if (!strcmp(w[0], "start") && (n == 2 || n == 3)) {
         double r, v = 0;
@@ -170,11 +181,14 @@ static int do_cmd(const char *body)
     if (!strcmp(w[0], "reset") && n == 1) {
         /* refuse while the controller's own sensors still show the hazard; the operator
          * clears the cause first (an occlusion that persists is caught again on the next start) */
+        if (fresh_t < 0 || t_now - fresh_t > 0.1) { rej_state++; return EIO; }   /* no live sensor data */
         if (last_in.bubble || fabs(last_in.flow - ctl.offset) > 1.5 || last_in.pressure > ctl.p0 + 50.0) {
             rej_state++; return EBUSY;
         }
-        if (__atomic_load_n(&hw->wd_tripped, __ATOMIC_ACQUIRE))       /* only the watchdog releases its latch */
+        if (__atomic_load_n(&hw->wd_tripped, __ATOMIC_ACQUIRE)) {     /* only the watchdog releases its latch */
             __atomic_store_n(&hw->wd_reset_req, 1, __ATOMIC_RELEASE);
+            return EINPROGRESS;          /* asked; repeat 'reset' once the watchdog has released it */
+        }
         dk_ctrl_reset(&ctl); return 0;
     }
     if (!strcmp(w[0], "drug") && n == 2) {
@@ -213,11 +227,16 @@ static int do_cmd(const char *body)
 }
 
 /* External command (resmgr, message channel, FIFO). Called with `lock` held. */
-static int handle_ext(char *line)
+static int handle_ext(char *line, size_t len)
 {
-    char *body, *nl = strchr(line, '\n');
-    if (nl) *nl = 0;
-    int r = dk_cmd_unwrap(&seq, line, dk_mono_ms(), &body);
+    char *body;
+    int r = 0;
+    if (memchr(line, 0, len)) r = EINVAL;                  /* embedded NUL: data would be ignored */
+    if (len && line[len - 1] == '\n') line[--len] = 0;      /* one trailing newline is allowed */
+    if (len && line[len - 1] == '\r') line[--len] = 0;
+    if (!r && (memchr(line, '\n', len) || memchr(line, '\r', len))) r = EINVAL;   /* one command per write */
+    if (r) { ev_printf("[%8.3f s] command rejected: not a single line\n", t_now); return r; }
+    r = dk_cmd_unwrap(&seq, line, dk_mono_ms(), &body);
     if (r == 0) r = do_cmd(body);
     if (r == 0) cmds_ok++;
     ev_printf("[%8.3f s] command '%.100s' -> %s\n", t_now, line, r ? strerror(r) : "accepted");
@@ -248,20 +267,27 @@ static int format_status(char *b, size_t n)
 
 /* ------------------------------------------------------------------ */
 /* One consistent sensor sample (sequence lock written by hwsim). */
-static void read_sensors(dk_inputs_t *in)
+/* Returns the sample number (hw_tick) of the snapshot. If no consistent snapshot can be
+ * read, the last good sample is used again and the caller sees an unchanged sample number. */
+static uint64_t read_sensors(dk_inputs_t *in)
 {
+    static dk_inputs_t good;          /* last consistent sample (control thread only) */
+    static uint64_t good_tick;
     for (int tries = 0; tries < 100; tries++) {
         uint32_t s0 = __atomic_load_n(&hw->snap_seq, __ATOMIC_ACQUIRE);
         if (s0 & 1) { sensor_retries++; continue; }
-        in->encoder  = __atomic_load_n(&hw->encoder_steps, __ATOMIC_RELAXED);
-        in->flow     = __atomic_load_n(&hw->flow_nl_s, __ATOMIC_RELAXED) / 1000.0;
-        in->pressure = __atomic_load_n(&hw->pressure_dmmhg, __ATOMIC_RELAXED) / 10.0;
-        in->bubble   = (int)__atomic_load_n(&hw->bubble, __ATOMIC_RELAXED);
+        dk_inputs_t t = good;
+        t.encoder  = __atomic_load_n(&hw->encoder_steps, __ATOMIC_RELAXED);
+        t.flow     = __atomic_load_n(&hw->flow_nl_s, __ATOMIC_RELAXED) / 1000.0;
+        t.pressure = __atomic_load_n(&hw->pressure_dmmhg, __ATOMIC_RELAXED) / 10.0;
+        t.bubble   = (int)__atomic_load_n(&hw->bubble, __ATOMIC_RELAXED);
+        uint64_t tick = __atomic_load_n(&hw->hw_tick, __ATOMIC_RELAXED);
         __atomic_thread_fence(__ATOMIC_ACQUIRE);
-        if (__atomic_load_n(&hw->snap_seq, __ATOMIC_RELAXED) == s0) return;
+        if (__atomic_load_n(&hw->snap_seq, __ATOMIC_RELAXED) == s0) { good = t; good_tick = tick; break; }
         sensor_retries++;
     }
-    in->sensor_stale = 1;      /* writer stuck mid-update: treat as no fresh sample */
+    in->encoder = good.encoder; in->flow = good.flow; in->pressure = good.pressure; in->bubble = good.bubble;
+    return good_tick;
 }
 
 static void *control_thread(void *arg)
@@ -281,7 +307,9 @@ static void *control_thread(void *arg)
     double t_main = -1, t_pause = -1;
     int fault_done = 0, hang_done = 0, bolus_done = 0, clear_done = 0, warm = 0;
     long skip_jit = 0;
-    uint64_t last_hw_tick = __atomic_load_n(&hw->hw_tick, __ATOMIC_ACQUIRE);
+    uint64_t last_hw_tick = 0;                 /* the first consistent sample counts as fresh */
+    long wd_ticks = 0;                         /* control ticks since the watchdog heartbeat changed */
+    wd_hb_last = __atomic_load_n(&hw->wd_heartbeat, __ATOMIC_ACQUIRE);  /* a stopped watchdog's old count is not a sign of life */
     /* timing sample of the previous tick, added under the lock at the next tick */
     int have_pend = 0, pend_late = 0; int64_t pend_dev = 0, pend_exec = 0;
 
@@ -301,15 +329,18 @@ static void *control_thread(void *arg)
         uint32_t wd_trip = __atomic_load_n(&hw->wd_tripped, __ATOMIC_ACQUIRE);
         uint32_t relay = __atomic_load_n(&hw->pump_enable, __ATOMIC_ACQUIRE) && !wd_trip;
         dk_inputs_t in = { .dt = dt, .relay_on = (int)relay, .late = late };
-        read_sensors(&in);
-        uint64_t hwt = __atomic_load_n(&hw->hw_tick, __ATOMIC_ACQUIRE);
-        if (hwt == last_hw_tick) in.sensor_stale = 1;   /* hardware did not publish a new sample */
+        uint64_t hwt = read_sensors(&in);
+        if (hwt == last_hw_tick) in.sensor_stale = 1;   /* no new consistent sample since the last tick */
+        else fresh_t = t_now;
         last_hw_tick = hwt;
+        /* the watchdog must keep running while the motor may move (not only at start) */
+        /* (both 200 ticks and 0.2 s: queued ticks after an emulator stall arrive back to back) */
+        in.supervisor_lost = !opt.no_wd_check && ++wd_ticks > 200 && t_now - wd_seen_t > 0.2;
         if (!warm) { ctl.enc_last = in.encoder; ctl.p_filt = ctl.p_fast = in.pressure; warm = 1; }
         dk_ctrl_tick(&ctl, &in);
         last_in = in;
         uint64_t whb = __atomic_load_n(&hw->wd_heartbeat, __ATOMIC_ACQUIRE);
-        if (whb != wd_hb_last) { wd_hb_last = whb; wd_seen_t = t_now; }
+        if (whb != wd_hb_last) { wd_hb_last = whb; wd_seen_t = t_now; wd_ticks = 0; }
 
         /* alarm time is taken when the decision is made, before the outputs are written */
         int new_alarm = ctl.alarm != prev_alarm && ctl.alarm != DK_ALM_NONE;
@@ -325,6 +356,14 @@ static void *control_thread(void *arg)
         /* supervised whenever the motor may move: infusing, and while backing off after an alarm */
         __atomic_store_n(&hw->wd_armed, (uint32_t)(ctl.state == DK_RUNNING || ctl.out_enable), __ATOMIC_RELEASE);
         __atomic_add_fetch(&hw->ctrl_heartbeat, 1, __ATOMIC_RELEASE);
+        if (__atomic_load_n(&term_req, __ATOMIC_ACQUIRE)) {       /* SIGTERM: last outputs are safe ones */
+            __atomic_store_n(&hw->cmd_rate_msps, 0, __ATOMIC_RELEASE);
+            __atomic_store_n(&hw->pump_enable, 0, __ATOMIC_RELEASE);
+            __atomic_store_n(&hw->clamp_closed, 1, __ATOMIC_RELEASE);
+            __atomic_store_n(&term_ack, 1, __ATOMIC_RELEASE);
+            pthread_mutex_unlock(&lock);
+            break;
+        }
 
         /* bookkeeping for the report */
         if (new_alarm) {
@@ -486,7 +525,7 @@ static void *msg_thread(void *arg)
             memcpy(line, u.m.text, u.m.len); line[u.m.len] = 0;
             pthread_setschedprio(pthread_self(), opt.io_prio);   /* do not run commands above the control loop */
             pthread_mutex_lock(&lock);
-            rep.err = handle_ext(line);
+            rep.err = handle_ext(line, u.m.len);
             pthread_mutex_unlock(&lock);
             MsgReply(rcvid, EOK, &rep, sizeof rep.err);
         } else if (u.type == DK_MSG_STATUS) {
@@ -538,7 +577,7 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
     if ((size_t)got != nb) return EIO;
     buf[nb] = 0;
     pthread_mutex_lock(&lock);
-    st = handle_ext(buf);
+    st = handle_ext(buf, nb);
     pthread_mutex_unlock(&lock);
     if (st) return st;
     _IO_SET_WRITE_NBYTES(ctp, nb);
@@ -588,7 +627,7 @@ static void *fifo_thread(void *arg)
             char b[2048]; int st = 0;
             pthread_mutex_lock(&lock);
             if (!strncmp(line, "status", 6)) st = format_status(b, sizeof b) > 0;
-            else handle_ext(line);
+            else handle_ext(line, strlen(line));
             pthread_mutex_unlock(&lock);
             if (st) { fputs(b, stdout); fflush(stdout); }   /* I/O outside the lock */
         }
@@ -614,6 +653,7 @@ static void report(FILE *f)
     fprintf(f, "control.sensor_retries  %llu (sequence-lock re-reads of the sensor sample)\n", (unsigned long long)sensor_retries);
     fprintf(f, "logger.critical_section_us %d\n", opt.inversion_cs_us);
     fprintf(f, "control.timing_alarm_n  %d%s\n", opt.timing_n, opt.timing_n ? "" : " (disabled)");
+    fprintf(f, "control.sensor_stale_ms %.0f (no fresh sensor sample for 20 ticks and this long -> SENSOR_STALE)\n", ctl.stale_s * 1000.0);
     fprintf(f, "control.options         fast_start=%d relief=%d clamp_on_alarm=%d\n", ctl.fast_start, ctl.relief, ctl.clamp_on_alarm);
     fprintf(f, "loop                    %s\n", opt.open_loop ? "open (encoder only)" : "closed (encoder + flow sensor fusion)");
     fprintf(f, "drug                    %s (max %.0f mL/h, bolus <= %.1f mL at %.0f mL/h; illustrative values)\n",
@@ -689,12 +729,20 @@ static void report(FILE *f)
 
 /* SIGTERM/SIGINT: leave the virtual hardware in its safe state before exiting
  * (only async-signal-safe atomic stores and _exit here). */
+/* SIGTERM/SIGINT: ask the control thread to write the safe state as its last output (it is the
+ * only output writer, so it cannot overwrite it afterwards), wait up to 50 ms, then write it here
+ * too and exit. Only async-signal-safe calls. */
 static void on_term(int sig)
 {
     (void)sig;
+    __atomic_store_n(&term_req, 1, __ATOMIC_RELEASE);
+    for (int i = 0; i < 50 && !__atomic_load_n(&term_ack, __ATOMIC_ACQUIRE); i++) {
+        struct timespec ts = {0, 1000000}; nanosleep(&ts, NULL);
+    }
     if (hw) {
         __atomic_store_n(&hw->cmd_rate_msps, 0, __ATOMIC_RELEASE);
         __atomic_store_n(&hw->pump_enable, 0, __ATOMIC_RELEASE);
+        __atomic_store_n(&hw->clamp_closed, 1, __ATOMIC_RELEASE);
     }
     _exit(1);
 }
@@ -710,6 +758,7 @@ static void usage(const char *a)
       "  -I us        logger holds the shared mutex this long (inversion demo)\n"
       "  -o           open loop: do not correct with the flow sensor\n"
       "  -T n         TIMING alarm after n consecutive late ticks (3; 0 = off, e.g. emulators)\n"
+      "  -S ms        SENSOR_STALE after this long without a fresh sample (20; more on emulators)\n"
       "  -d drug      drug library entry (generic | slowpush_demo | nobolus_demo)\n"
       "  -s           strict commands: require '@seq client_ms cmd' (dropkit-ctl adds it)\n"
       "  -A ms        maximum command age in strict mode (500)\n"
@@ -731,7 +780,7 @@ static void usage(const char *a)
 int main(int argc, char **argv)
 {
     int o;
-    while ((o = getopt(argc, argv, "p:P:c:nI:oT:d:sA:XZBKFWt:r:v:G:f:C:b:H:L:R:h")) != -1) switch (o) {
+    while ((o = getopt(argc, argv, "p:P:c:nI:oT:S:d:sA:XZBKFWt:r:v:G:f:C:b:H:L:R:h")) != -1) switch (o) {
         case 'p': opt.ctrl_prio = atoi(optarg); break;
         case 'P': opt.period_us = atol(optarg); break;
         case 'c': opt.cpu = atoi(optarg); break;
@@ -739,6 +788,7 @@ int main(int argc, char **argv)
         case 'I': opt.inversion_cs_us = atoi(optarg); break;
         case 'o': opt.open_loop = 1; break;
         case 'T': opt.timing_n = atoi(optarg); break;
+        case 'S': opt.stale_ms = atof(optarg); break;
         case 'd': opt.drug = optarg; break;
         case 's': opt.strict = 1; break;
         case 'A': opt.max_age_ms = (unsigned)atoi(optarg); break;
@@ -788,6 +838,7 @@ int main(int argc, char **argv)
     dk_ctrl_init(&ctl);
     ctl.closed_loop = !opt.open_loop;
     ctl.timing_alarm_n = opt.timing_n;
+    if (opt.stale_ms > 0) ctl.stale_s = opt.stale_ms / 1000.0;
     ctl.period_s = opt.period_us * 1e-6;
     ctl.fast_start = !opt.no_fast; ctl.relief = !opt.no_relief; ctl.clamp_on_alarm = !opt.no_clamp;
     dk_jitter_init(&jit);

@@ -1,0 +1,426 @@
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+7EFCADB0+7EF0ADB0 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+---> Starting devb
+# ---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+Memory fault (core dumped) 
+---> Starting misc
+=== DROPKIT RUN5B START ===
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+CPUs detected: 4 (competing load runs one thread per CPU)
+== 05_inversion_PI_on: dropkitd -t 30 -r 10 -c 0 -I 2000
+   selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+   control.lock_wait_max_us 2913.6 (time the control thread waited for the shared mutex; 32 waits > 100 us)
+   timing.interval_dev_max_us 61782.6
+   timing.abs_dev_p999_us  >=5000
+   timing.late_intervals   1071 (wake-up interval > 1.5 x period; not a completion deadline)
+   startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   final.alarm             SENSOR_STALE
+   alarm.motor_stop_after_detect_ms 27.06 (alarm decided -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 06_inversion_PI_off: dropkitd -t 30 -r 10 -c 0 -I 2000 -n
+   selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+   control.lock_wait_max_us 22484.3 (time the control thread waited for the shared mutex; 32 waits > 100 us)
+   timing.interval_dev_max_us 34561.0
+   timing.abs_dev_p999_us  >=5000
+   timing.late_intervals   512 (wake-up interval > 1.5 x period; not a completion deadline)
+   startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   final.alarm             SENSOR_STALE
+   alarm.motor_stop_after_detect_ms 1.02 (alarm decided -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 13_startup_nofast_1mlh: dropkitd -t 90 -r 1 -Z
+   selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+   control.lock_wait_max_us 708.0 (time the control thread waited for the shared mutex; 15 waits > 100 us)
+   timing.interval_dev_max_us 43770.8
+   timing.abs_dev_p999_us  <=3020
+   timing.late_intervals   1709 (wake-up interval > 1.5 x period; not a completion deadline)
+   startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -100.000
+   accuracy.steady_flow_error_pct -100.000  (seconds 5..32)
+   final.alarm             UNDER_INFUSION
+   alarm.motor_stop_after_detect_ms 0.67 (alarm decided -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 24_bolus_generic_1ml: dropkitd -t 50 -r 10 -b 1@15
+   selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+   control.lock_wait_max_us 3821.6 (time the control thread waited for the shared mutex; 6 waits > 100 us)
+   timing.interval_dev_max_us 7027.3
+   timing.abs_dev_p999_us  <=1836
+   timing.late_intervals   305 (wake-up interval > 1.5 x period; not a completion deadline)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.104
+   bolus.requested_ml      1.000 at 200 mL/h (generic)
+   bolus.result            accepted, completed
+   bolus.duration_s        18.00
+   bolus.delivered_above_basal_ul 999.0 (-0.10 %)
+   bolus.effective_rate_ml_h 199.8
+   final.alarm             NONE
+== 28_test_core
+   RESULT: all tests passed
+results in /tmp/res (summary.txt)
+failed scenarios: none
+=== uname -a ===
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+=== /tmp/res/summary.txt ===
+DropKit results - QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+### 05_inversion_PI_on
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             0
+control.lock_wait_max_us 2913.6 (time the control thread waited for the shared mutex; 32 waits > 100 us)
+control.sensor_retries  40 (sequence-lock re-reads of the sensor sample)
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            29636
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 61782.6
+timing.abs_dev_mean_us  136.85
+timing.abs_dev_p99 _us  <=1165
+timing.abs_dev_p999_us  >=5000
+timing.late_intervals   1071 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     8.25
+timing.exec_max_us      7114.5
+startup.zero_retries    0
+startup.prime_ul        6.45
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             SENSOR_STALE
+alarm.at_run_s          0.454
+alarm.motor_stop_after_detect_ms 27.06 (alarm decided -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+
+### 06_inversion_PI_off
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.cpu             0
+control.lock_wait_max_us 22484.3 (time the control thread waited for the shared mutex; 32 waits > 100 us)
+control.sensor_retries  38 (sequence-lock re-reads of the sensor sample)
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            31513
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 34561.0
+timing.abs_dev_mean_us  107.53
+timing.abs_dev_p99 _us  <=997
+timing.abs_dev_p999_us  >=5000
+timing.late_intervals   512 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     27.83
+timing.exec_max_us      22505.1
+startup.zero_retries    0
+startup.prime_ul        14.90
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             SENSOR_STALE
+alarm.at_run_s          0.895
+alarm.motor_stop_after_detect_ms 1.02 (alarm decided -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+
+### 13_startup_nofast_1mlh
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+control.lock_wait_max_us 708.0 (time the control thread waited for the shared mutex; 15 waits > 100 us)
+control.sensor_retries  330 (sequence-lock re-reads of the sensor sample)
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=0 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            90001
+timing.interval_dev_min_us -996.0
+timing.interval_dev_max_us 43770.8
+timing.abs_dev_mean_us  78.55
+timing.abs_dev_p99 _us  <=954
+timing.abs_dev_p999_us  <=3020
+timing.late_intervals   1709 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     8.98
+timing.exec_max_us      44737.3
+startup.zero_retries    0
+startup.prime_ul        0.00
+startup.line_live_s     2.599 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      9.055
+dose.estimated_ul       9.050
+dose.delivered_truth_ul 0.000
+dose.volume_error_pct   -100.000
+accuracy.steady_flow_error_pct -100.000  (seconds 5..32)
+accuracy.trumpet_02s    min -100.000 %  max -100.000 %
+accuracy.trumpet_05s    min -100.000 %  max -100.000 %
+accuracy.trumpet_11s    min -100.000 %  max -100.000 %
+accuracy.trumpet_19s    min -100.000 %  max -100.000 %
+final.state             ALARM
+final.alarm             UNDER_INFUSION
+alarm.at_run_s          32.600
+alarm.motor_stop_after_detect_ms 0.67 (alarm decided -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+
+### 24_bolus_generic_1ml
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+control.lock_wait_max_us 3821.6 (time the control thread waited for the shared mutex; 6 waits > 100 us)
+control.sensor_retries  552 (sequence-lock re-reads of the sensor sample)
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98019
+timing.period_us        1000.0
+timing.ticks            51838
+timing.interval_dev_min_us -990.9
+timing.interval_dev_max_us 7027.3
+timing.abs_dev_mean_us  49.31
+timing.abs_dev_p99 _us  <=355
+timing.abs_dev_p999_us  <=1836
+timing.late_intervals   305 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     10.61
+timing.exec_max_us      5154.0
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.963 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      1130.659
+dose.estimated_ul       1130.652
+dose.delivered_truth_ul 1129.487
+dose.volume_error_pct   -0.104
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 200 mL/h (generic)
+bolus.result            accepted, completed
+bolus.duration_s        18.00
+bolus.delivered_above_basal_ul 999.0 (-0.10 %)
+bolus.effective_rate_ml_h 199.8
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+
+failed scenarios: none
+=== /tmp/res/05_inversion_PI_on.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             0
+control.lock_wait_max_us 2913.6 (time the control thread waited for the shared mutex; 32 waits > 100 us)
+control.sensor_retries  40 (sequence-lock re-reads of the sensor sample)
+logger.critical_section_us 2000
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            29636
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 61782.6
+timing.abs_dev_mean_us  136.85
+timing.abs_dev_p99 _us  <=1165
+timing.abs_dev_p999_us  >=5000
+timing.late_intervals   1071 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     8.25
+timing.exec_max_us      7114.5
+startup.zero_retries    0
+startup.prime_ul        6.45
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             SENSOR_STALE
+alarm.at_run_s          0.454
+alarm.motor_stop_after_detect_ms 27.06 (alarm decided -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+=== /tmp/res/06_inversion_PI_off.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.cpu             0
+control.lock_wait_max_us 22484.3 (time the control thread waited for the shared mutex; 32 waits > 100 us)
+control.sensor_retries  38 (sequence-lock re-reads of the sensor sample)
+logger.critical_section_us 2000
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            31513
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 34561.0
+timing.abs_dev_mean_us  107.53
+timing.abs_dev_p99 _us  <=997
+timing.abs_dev_p999_us  >=5000
+timing.late_intervals   512 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     27.83
+timing.exec_max_us      22505.1
+startup.zero_retries    0
+startup.prime_ul        14.90
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             SENSOR_STALE
+alarm.at_run_s          0.895
+alarm.motor_stop_after_detect_ms 1.02 (alarm decided -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+=== /tmp/res/13_startup_nofast_1mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+control.lock_wait_max_us 708.0 (time the control thread waited for the shared mutex; 15 waits > 100 us)
+control.sensor_retries  330 (sequence-lock re-reads of the sensor sample)
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=0 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            90001
+timing.interval_dev_min_us -996.0
+timing.interval_dev_max_us 43770.8
+timing.abs_dev_mean_us  78.55
+timing.abs_dev_p99 _us  <=954
+timing.abs_dev_p999_us  <=3020
+timing.late_intervals   1709 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     8.98
+timing.exec_max_us      44737.3
+startup.zero_retries    0
+startup.prime_ul        0.00
+startup.line_live_s     2.599 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      9.055
+dose.estimated_ul       9.050
+dose.delivered_truth_ul 0.000
+dose.volume_error_pct   -100.000
+accuracy.steady_flow_error_pct -100.000  (seconds 5..32)
+accuracy.trumpet_02s    min -100.000 %  max -100.000 %
+accuracy.trumpet_05s    min -100.000 %  max -100.000 %
+accuracy.trumpet_11s    min -100.000 %  max -100.000 %
+accuracy.trumpet_19s    min -100.000 %  max -100.000 %
+final.state             ALARM
+final.alarm             UNDER_INFUSION
+alarm.at_run_s          32.600
+alarm.motor_stop_after_detect_ms 0.67 (alarm decided -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+=== /tmp/res/24_bolus_generic_1ml.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.3.1, protocol 4, drug library 3 entries CRC 0xA258C16A
+control.priority        requested 63 SCHED_FIFO, actual 63 SCHED_FIFO
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+control.lock_wait_max_us 3821.6 (time the control thread waited for the shared mutex; 6 waits > 100 us)
+control.sensor_retries  552 (sequence-lock re-reads of the sensor sample)
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98019
+timing.period_us        1000.0
+timing.ticks            51838
+timing.interval_dev_min_us -990.9
+timing.interval_dev_max_us 7027.3
+timing.abs_dev_mean_us  49.31
+timing.abs_dev_p99 _us  <=355
+timing.abs_dev_p999_us  <=1836
+timing.late_intervals   305 (wake-up interval > 1.5 x period; not a completion deadline)
+timing.exec_mean_us     10.61
+timing.exec_max_us      5154.0
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.963 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      1130.659
+dose.estimated_ul       1130.652
+dose.delivered_truth_ul 1129.487
+dose.volume_error_pct   -0.104
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 200 mL/h (generic)
+bolus.result            accepted, completed
+bolus.duration_s        18.00
+bolus.delivered_above_basal_ul 999.0 (-0.10 %)
+bolus.effective_rate_ml_h 199.8
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0; stop accepted despite envelope 0
+=== DROPKIT ALL DONE ===
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:21
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

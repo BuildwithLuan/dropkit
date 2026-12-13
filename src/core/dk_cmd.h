@@ -6,7 +6,7 @@
 #define DK_CMD_H
 #include <stdint.h>
 
-#define DK_SW_VERSION       "1.3.1"
+#define DK_SW_VERSION       "1.3.2"
 #define DK_PROTO_VERSION    4u          /* must match dk_hw_t.version users */
 
 typedef struct {

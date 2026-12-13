@@ -14,6 +14,9 @@ TA=${DK_TIMING_ALARM:-3}
 # DK_WD_TIMEOUT_US: watchdog heartbeat timeout (default 10000 us). Emulators stall for tens of ms;
 # scenario 11 (controller hang) always uses the default.
 WDT=${DK_WD_TIMEOUT_US:-10000}
+# DK_SENSOR_STALE_MS: no fresh sensor sample for this long stops the pump (default 20 ms). Under
+# QEMU TCG the simulated hardware process itself can be starved for tens of ms.
+SS=${DK_SENSOR_STALE_MS:-20}
 mkdir -p "$O" || exit 1
 
 {
@@ -36,7 +39,7 @@ run() {  # run <name> <dropkitd args...>  - fresh virtual hardware + watchdog pe
   "$B/dropkit-wd" -t "$WDT" > "$O/$n.wd.log" 2>&1 & WD=$!
   sleep 1
   rm -f "$O/$n.report"
-  "$B/dropkitd" -T "$TA" -L "$O/$n.csv" -R "$O/$n.report" "$@" > "$O/$n.out" 2>&1; rc=$?
+  "$B/dropkitd" -T "$TA" -S "$SS" -L "$O/$n.csv" -R "$O/$n.report" "$@" > "$O/$n.out" 2>&1; rc=$?
   kill $WD $HW 2>/dev/null; wait $WD $HW 2>/dev/null
   if [ $rc -ne 0 ] || [ ! -s "$O/$n.report" ]; then echo "   RUN FAILED (exit $rc)"; FAILED="$FAILED $n"; return 1; fi
   grep -E "selftest|control.lock_wait|timing.interval_dev_max|timing.abs_dev_p999|late_intervals|excluded|volume_error|steady_flow|block30s|startup.steady|final.alarm|detect_from_onset|motor_stop_after|after_alarm|alarm.relief|release.bolus|bolus\.|watchdog.cut" "$O/$n.report" | sed 's/^/   /'
@@ -50,9 +53,9 @@ NCPU=$(pidin info 2>/dev/null | grep -c '^Processor[0-9][0-9]*:')
 echo "CPUs detected: $NCPU (competing load runs one thread per CPU)" | tee -a "$O/platform.txt"
 
 # 0. timing guard with the default threshold, whatever DK_TIMING_ALARM says
-TA_SAVE=$TA; TA=3
+TA_SAVE=$TA; TA=3; SS_SAVE=$SS; SS=20
 run 00_timing_guard_default -t 20 -r 10
-TA=$TA_SAVE
+TA=$TA_SAVE; SS=$SS_SAVE
 
 # 1. accuracy: closed loop vs open loop (the syringe is 1.5 % off its label)
 run 01_closed_10mlh   -t "$T" -r 10
@@ -88,8 +91,8 @@ if want 11b_x; then
   n=11b_wd_latch_restart; echo "== $n"
   "$B/dropkit-hwsim" > "$O/$n.hwsim.log" 2>&1 & HW=$!; sleep 1
   "$B/dropkit-wd" -t "$WDT" > "$O/$n.wd.log" 2>&1 & WD=$!; sleep 1
-  "$B/dropkitd" -T "$TA" -t 20 -r 10 -H 300@10 -L "$O/$n.1.csv" -R "$O/$n.1.report" > "$O/$n.1.out" 2>&1
-  "$B/dropkitd" -T "$TA" -t 5 -r 10 -L "$O/$n.2.csv" -R "$O/$n.2.report" > "$O/$n.2.out" 2>&1
+  "$B/dropkitd" -T "$TA" -S "$SS" -t 20 -r 10 -H 300@10 -L "$O/$n.1.csv" -R "$O/$n.1.report" > "$O/$n.1.out" 2>&1
+  "$B/dropkitd" -T "$TA" -S "$SS" -t 5 -r 10 -L "$O/$n.2.csv" -R "$O/$n.2.report" > "$O/$n.2.out" 2>&1
   kill $WD $HW 2>/dev/null; wait $WD $HW 2>/dev/null
   grep -E "final.alarm|watchdog.cut" "$O/$n.1.report" | sed 's/^/   first controller: /'
   grep -E "latch|start refused" "$O/$n.2.out" | sed 's/^/   restarted controller: /'
@@ -129,7 +132,7 @@ if want 27_cmd; then
   "$B/dropkit-hwsim" > "$O/$n.hwsim.log" 2>&1 & HW=$!; sleep 1
   "$B/dropkit-wd" -t "$WDT" > "$O/$n.wd.log" 2>&1 & WD=$!; sleep 1
   X=; [ -x "$B/dropkit-comm" ] && X=-X
-  "$B/dropkitd" -T "$TA" -s $X -d slowpush_demo -t 45 -r 10 -L "$O/$n.csv" -R "$O/$n.report" > "$O/$n.out" 2>&1 & DK=$!
+  "$B/dropkitd" -T "$TA" -S "$SS" -s $X -d slowpush_demo -t 45 -r 10 -L "$O/$n.csv" -R "$O/$n.report" > "$O/$n.out" 2>&1 & DK=$!
   sleep 1
   [ -n "$X" ] && { "$B/dropkit-comm" > "$O/$n.comm1.log" 2>&1 & CM=$!; sleep 1; }
   C="$B/dropkit-ctl"

@@ -8,7 +8,7 @@
 typedef enum { DK_IDLE, DK_ZEROING, DK_RUNNING, DK_DONE, DK_ALARM } dk_state_t;
 typedef enum {
     DK_ALM_NONE, DK_ALM_OCCLUSION, DK_ALM_AIR, DK_ALM_OVER, DK_ALM_FREEFLOW,
-    DK_ALM_UNDER, DK_ALM_TIMING, DK_ALM_WATCHDOG, DK_ALM_SENSOR
+    DK_ALM_UNDER, DK_ALM_TIMING, DK_ALM_WATCHDOG, DK_ALM_SENSOR, DK_ALM_SUPERVISOR
 } dk_alarm_t;
 
 typedef struct {               /* what the controller can sense in one tick */
@@ -20,6 +20,7 @@ typedef struct {               /* what the controller can sense in one tick */
     int      relay_on;         /* motor relay read-back (watchdog may cut it)*/
     int      late;             /* this tick missed its deadline              */
     int      sensor_stale;     /* sensor sample did not refresh (hardware/sim stopped) */
+    int      supervisor_lost;  /* the independent watchdog stopped running       */
 } dk_inputs_t;
 
 typedef struct {
@@ -58,6 +59,7 @@ typedef struct {
     double   bubble_t, freeflow_t; /* s the condition has held (measured dt, not tick count) */
     int      late_run, stale_run;
     double   stale_t;          /* time without a fresh sensor sample */
+    double   stale_s;          /* SENSOR_STALE after this long (s, default 0.02) */
     int      bolus_aborted;    /* a bolus was cut short by an alarm or a stop */
     double   bolus_left_ul, bolus_rate_ul_s, bolus_given_ul;
     double   relief_left_ul;

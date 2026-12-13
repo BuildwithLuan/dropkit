@@ -62,7 +62,7 @@ int main(int argc, char **argv)
         int en = (int)__atomic_load_n(&hw->pump_enable, __ATOMIC_ACQUIRE) && !wd;
         int clamp = (int)__atomic_load_n(&hw->clamp_closed, __ATOMIC_ACQUIRE) || wd;
         int64_t rate = __atomic_load_n(&hw->cmd_rate_msps, __ATOMIC_ACQUIRE);
-        int fwd = en && rate > 0;
+        int fwd = en && (rate > 0 || (req & DK_FAULT_RUNAWAY));   /* a runaway motor moves while powered */
         if (prev_fwd && !fwd) hw->fwd_stop_ns = dk_now_ns();   /* forward motion stopped */
         prev_fwd = fwd;
         /* a late period is integrated in <= 1 ms sub-steps, so the model covers the
@@ -76,9 +76,9 @@ int main(int argc, char **argv)
         __atomic_store_n(&hw->flow_nl_s, (int32_t)(pl.meas_flow * 1000.0), __ATOMIC_RELAXED);
         __atomic_store_n(&hw->pressure_dmmhg, (int32_t)(pl.meas_press * 10.0), __ATOMIC_RELAXED);
         __atomic_store_n(&hw->bubble, (uint32_t)pl.bubble, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&hw->hw_tick, 1, __ATOMIC_RELAXED);     /* sample number, same snapshot */
         __atomic_add_fetch(&hw->snap_seq, 1, __ATOMIC_ACQ_REL);
         __atomic_store_n(&hw->truth_delivered_nl, (uint64_t)(pl.delivered_ul * 1000.0), __ATOMIC_RELEASE);
-        __atomic_add_fetch(&hw->hw_tick, 1, __ATOMIC_RELEASE);
     }
     printf("dropkit-hwsim: stopped, ground truth delivered %.3f uL\n", pl.delivered_ul);
     shm_unlink(DK_HW_SHM_NAME);

@@ -73,14 +73,15 @@ static int is_stop(const char *b)
     return *b == 0;
 }
 
-/* find the body after "@seq ms " without validating; NULL if malformed */
+/* the body after "@<field> <field> " without validating the fields (any non-blank text), so
+ * that a stop with a malformed envelope ("@-1 x stop") is still recognised as a stop */
 static char *raw_body(char *line)
 {
     char *p = line + 1;
-    while (*p >= '0' && *p <= '9') p++;
-    while (*p == ' ') p++;
-    while (*p >= '0' && *p <= '9') p++;
-    while (*p == ' ') p++;
+    for (int f = 0; f < 2; f++) {
+        while (*p && *p != ' ' && *p != '\t') p++;
+        while (*p == ' ' || *p == '\t') p++;
+    }
     return p;
 }
 
@@ -116,10 +117,12 @@ int dk_cmd_unwrap_env(dk_seq_t *s, char *line, uint64_t now_ms, char **body)
     /* a sequence number is consumed once the envelope is valid, even if the body is
      * later refused (limit/state): a refused command cannot be replayed either */
     if (seq <= s->last_seq) { s->rejected_order++; return EALREADY; }
-    uint64_t base = s->last_seq > now_ms * 1000ull ? s->last_seq : now_ms * 1000ull;
+    /* the ceiling is anchored to the clock, not to the last sequence number, so it cannot be
+     * ratcheted up by a series of accepted commands */
+    uint64_t base = now_ms * 1000ull;
     if (seq > base && seq - base > DK_SEQ_AHEAD_MAX) { s->rejected_order++; return ERANGE; }
-    int64_t age = (int64_t)now_ms - (int64_t)ts;
-    if (age < -100 || age > (int64_t)s->max_age_ms) { s->rejected_stale++; return ETIMEDOUT; }
+    /* unsigned differences in each direction: no signed overflow for extreme timestamps */
+    if (ts > now_ms ? ts - now_ms > 100 : now_ms - ts > s->max_age_ms) { s->rejected_stale++; return ETIMEDOUT; }
     s->last_seq = seq;
     while (*end == ' ') end++;
     *body = end;

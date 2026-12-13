@@ -129,6 +129,15 @@ int main(void)
         int u1 = dk_cmd_unwrap(&q, h1, 1960, &b);  CHECK(u1 == ERANGE, "sequence jump to UINT64_MAX accepted");
         int u2 = dk_cmd_unwrap(&q, h2, 1960, &b);  CHECK(u2 == 0, "command after refused jump blocked");
         int u3 = dk_cmd_unwrap(&q, h3, 1960, &b);  CHECK(u3 == EINVAL, "negative sequence accepted");
+        char m1[] = "@-1 x stop";                   /* malformed envelope, still a stop */
+        int u4 = dk_cmd_unwrap(&q, m1, 1960, &b);  CHECK(u4 == 0 && !strcmp(b, "stop"), "stop with malformed envelope refused");
+        /* ratchet: each accepted command just under the ceiling must not raise the ceiling */
+        char k1[64], k2[64];
+        snprintf(k1, sizeof k1, "@%llu 1970 bolus 0.1", 1970ull * 1000ull + 3500000000ull);
+        snprintf(k2, sizeof k2, "@%llu 1971 bolus 0.1", 1971ull * 1000ull + 3500000000ull * 2ull);
+        int u5 = dk_cmd_unwrap(&q, k1, 1970, &b);  CHECK(u5 == 0, "sequence within the ceiling refused");
+        int u6 = dk_cmd_unwrap(&q, k2, 1971, &b);  CHECK(u6 == ERANGE, "ceiling ratcheted by an accepted command");
+        printf("  malformed-envelope stop=%d  within ceiling=%d  ratchet attempt=%d\n", u4, u5, u6);
         printf("  stop exception: stale=%d plain=%d replay=%d (0=accepted)  seq UINT64_MAX=%d next=%d negative=%d\n",
                t1, t2, t3, u1, u2, u3);
         printf("  counters: rejected_order=%llu rejected_stale=%llu safe_accepted=%llu\n", (unsigned long long)q.rejected_order,
@@ -361,6 +370,37 @@ int main(void)
         }
         printf("  43 queued ticks after a 43 ms stall, timing guard off -> %s\n", s->c.state == DK_ALARM ? dk_alarm_name(s->c.alarm) : "no alarm");
         CHECK(s->c.state != DK_ALARM, "catch-up burst raised an alarm");
+    }
+    {   /* same, but the first sample after the gap is already stale too (whole VM stalled) */
+        sim_t *s = &S; sim_init(s, 27, 1);
+        s->c.timing_alarm_n = 0;
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        for (int k = 0; k < 43; k++) {
+            dk_inputs_t in = { .dt = k == 0 ? 43e-3 : 2e-6, .encoder = s->p.steps, .flow = s->p.meas_flow,
+                               .pressure = s->p.meas_press, .relay_on = s->c.out_enable, .sensor_stale = 1 };
+            dk_ctrl_tick(&s->c, &in);
+        }
+        printf("  same, first sample after the stall also stale -> %s\n", s->c.state == DK_ALARM ? dk_alarm_name(s->c.alarm) : "no alarm");
+        CHECK(s->c.state != DK_ALARM, "stall followed by stale burst raised an alarm");
+    }
+    {   /* one bubble sample right after a 6 ms gap is one observation, not 6 ms of air */
+        sim_t *s = &S; sim_init(s, 28, 1);
+        s->c.timing_alarm_n = 0;
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        dk_inputs_t in = { .dt = 6e-3, .encoder = s->p.steps, .flow = s->p.meas_flow, .pressure = s->p.meas_press,
+                           .bubble = 1, .relay_on = s->c.out_enable };
+        dk_ctrl_tick(&s->c, &in);
+        printf("  single bubble sample after a 6 ms gap -> %s\n", s->c.state == DK_ALARM ? dk_alarm_name(s->c.alarm) : "no alarm");
+        CHECK(s->c.state != DK_ALARM, "single bubble sample after a gap raised AIR_IN_LINE");
+    }
+    {   /* the watchdog process stops while infusing -> the controller stops too */
+        sim_t *s = &S; sim_init(s, 29, 1);
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        dk_inputs_t in = { .dt = 1e-3, .encoder = s->p.steps, .flow = s->p.meas_flow, .pressure = s->p.meas_press,
+                           .relay_on = s->c.out_enable, .supervisor_lost = 1 };
+        dk_ctrl_tick(&s->c, &in);
+        printf("  watchdog process lost while infusing -> %s, motor %s\n", dk_alarm_name(s->c.alarm), s->c.out_enable ? "ON" : "off");
+        CHECK(s->c.alarm == DK_ALM_SUPERVISOR && !s->c.out_enable, "lost watchdog not detected");
     }
     {   /* a bolus cut short by an alarm is reported as aborted, not completed */
         sim_t *s = &S; sim_init(s, 25, 1);

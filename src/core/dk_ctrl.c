@@ -26,8 +26,8 @@
 #define PRIME_TIME_MAX 10.0 /* s: fast start never reached the line (motor not moving) */
 #define RELIEF_TIME_MAX 2.0 /* s: back-off must finish, else stop the motor anyway */
 #define SENSOR_STALE_N 20   /* consecutive ticks without a fresh sensor sample ...   */
-#define SENSOR_STALE_S 0.02 /* ... that also span 20 ms: queued timer pulses after a
-                               stall arrive microseconds apart and are not "frozen"   */
+/* ... that also span c->stale_s (default 20 ms): queued timer pulses after a stall arrive
+ * microseconds apart and are not "frozen" */
 #define CAP_FRAC    0.10    /* rate correction cap: +10 % of the target ...        */
 #define CAP_ABS     0.05    /* ... plus 0.05 uL/s (0.18 mL/h) so very low rates can still correct */
 #define RELIEF_RATE 166.7   /* uL/s (600 mL/h) plunger back-off                    */
@@ -42,8 +42,9 @@ const char *dk_state_name(dk_state_t s)
 const char *dk_alarm_name(dk_alarm_t a)
 {
     static const char *n[] = {"NONE", "OCCLUSION", "AIR_IN_LINE", "OVER_INFUSION",
-                              "FREE_FLOW", "UNDER_INFUSION", "TIMING", "WATCHDOG", "SENSOR_STALE"};
-    return (unsigned)a < 9 ? n[a] : "?";
+                              "FREE_FLOW", "UNDER_INFUSION", "TIMING", "WATCHDOG", "SENSOR_STALE",
+                              "WATCHDOG_LOST"};
+    return (unsigned)a < 10 ? n[a] : "?";
 }
 
 void dk_ctrl_init(dk_ctrl_t *c)
@@ -56,7 +57,7 @@ void dk_ctrl_init(dk_ctrl_t *c)
     c->p_occl = 300.0;
     c->compliance_nom = 0.5;
     c->timing_alarm_n = 3;
-    c->period_s = 1e-3;
+    c->period_s = 1e-3; c->stale_s = 0.02;
     c->g_hat = 1.0;
 }
 
@@ -128,12 +129,15 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
     double a_f = dt / 0.01;                                 /* 10 ms filter: line contact  */
     c->p_fast += (a_f > 1 ? 1 : a_f) * (in->pressure - c->p_fast);
     c->t_state += dt;
+    /* time credited to a condition seen in one sample: at most two periods. One sample after a
+     * long gap is one observation, not proof that the condition lasted the whole gap. */
+    double dt_obs = dt < 2.0 * c->period_s ? dt : 2.0 * c->period_s;
 
     /* ---- safety checks valid in every state ---- */
     if (c->state != DK_ALARM) {
         int pump_driving = (c->state == DK_RUNNING);
         if (!pump_driving && c->state != DK_ZEROING && c->t_state > 3.0 && sens > 1.5) {
-            c->freeflow_t += dt;
+            c->freeflow_t += dt_obs;
             if (c->freeflow_t > 0.2) raise_alarm(c, DK_ALM_FREEFLOW);
         } else c->freeflow_t = 0;
         /* the relay read-back first: if the watchdog has already cut the motor, that is the alarm */
@@ -144,9 +148,10 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
          * back to back after a stall, so a long gap alone does not make a run) */
         if (c->timing_alarm_n > 0 && pump_driving &&
             (c->late_run >= c->timing_alarm_n || in->dt > 10.0 * c->period_s)) raise_alarm(c, DK_ALM_TIMING);
-        if (in->sensor_stale) { c->stale_run++; c->stale_t += dt; } else { c->stale_run = 0; c->stale_t = 0; }
-        if (pump_driving && c->stale_run >= SENSOR_STALE_N && c->stale_t >= SENSOR_STALE_S)
+        if (in->sensor_stale) { c->stale_run++; c->stale_t += dt_obs; } else { c->stale_run = 0; c->stale_t = 0; }
+        if (pump_driving && c->stale_run >= SENSOR_STALE_N && c->stale_t >= c->stale_s)
             raise_alarm(c, DK_ALM_SENSOR);
+        if (pump_driving && in->supervisor_lost) raise_alarm(c, DK_ALM_SUPERVISOR);
     }
 
     switch (c->state) {
@@ -206,7 +211,7 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
             c->prime_ul += step_ul;
             /* the supervision below also applies while priming */
             if (in->pressure > c->p_occl && c->p_filt > c->p_occl) { raise_alarm(c, DK_ALM_OCCLUSION); return; }
-            c->bubble_t = in->bubble ? c->bubble_t + dt : 0;
+            c->bubble_t = in->bubble ? c->bubble_t + dt_obs : 0;
             if (c->bubble_t >= 0.005) { raise_alarm(c, DK_ALM_AIR); return; }
             if (c->sens_ul > LIVE_SENS_UL + 10.0) { raise_alarm(c, DK_ALM_OVER); return; }
             if (c->prime_ul > PRIME_MAX || c->t_run > PRIME_TIME_MAX) { raise_alarm(c, DK_ALM_UNDER); return; }
@@ -247,7 +252,7 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
         && c->fast_sens < 0.25 * c->fast_step && !in->bubble) {
         raise_alarm(c, DK_ALM_OCCLUSION); return;          /* steps in, nothing out */
     }
-    c->bubble_t = in->bubble ? c->bubble_t + dt : 0;
+    c->bubble_t = in->bubble ? c->bubble_t + dt_obs : 0;
     if (c->bubble_t >= 0.005) { raise_alarm(c, DK_ALM_AIR); return; }
     double tol = 0.02 * c->cmd_ul + 5.0;
     if (c->est_ul > c->cmd_ul + tol + (c->line_live ? 0 : 20.0) ||
