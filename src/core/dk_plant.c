@@ -17,7 +17,8 @@ void dk_plant_init(dk_plant_t *p, uint64_t seed)
     p->slack_ul     = p->slack_max;
     p->flow_noise   = 0.30;   /* uL/s per 1 ms sample (thermal MEMS flow sensor class) */
     p->flow_offset  = 0.04;   /* uL/s */
-    p->offset_drift = 0.0002; /* uL/s per s */
+    p->offset_drift = 0.0002; /* random walk: +/- 0.0002 uL/s per s each tick (about 1e-4 uL/s after 300 s) */
+    p->offset_ramp  = 0.0;    /* deterministic drift, off by default */
     p->press_noise  = 1.0;
     p->rng = seed ? seed : 0x9E3779B97F4A7C15ull;
 }
@@ -32,11 +33,11 @@ void dk_plant_step(dk_plant_t *p, double dt, int64_t rate_msps, int enable, uint
         if (faults & DK_FAULT_RUNAWAY) rate_msps = 1111111; /* broken driver ignores commands: 200 mL/h */
         if (rate_msps >  DK_MOTOR_MAX_MSPS) rate_msps =  DK_MOTOR_MAX_MSPS;
         if (rate_msps < -DK_MOTOR_MAX_MSPS) rate_msps = -DK_MOTOR_MAX_MSPS;
-        p->step_acc_milli += (int64_t)llround((double)rate_msps * dt);
-        steps = p->step_acc_milli / 1000;          /* truncates toward zero for both signs */
-        p->step_acc_milli -= steps * 1000;
+        p->step_acc += (double)rate_msps * dt / 1000.0;   /* fractional steps carry over */
+        steps = (int64_t)p->step_acc;                 /* truncates toward zero for both signs */
+        p->step_acc -= (double)steps;
     } else {
-        p->step_acc_milli = 0;
+        p->step_acc = 0;
     }
     p->steps += steps;
 
@@ -72,7 +73,7 @@ void dk_plant_step(dk_plant_t *p, double dt, int64_t rate_msps, int enable, uint
     p->delivered_ul += liquid;
 
     /* 4. sensors */
-    p->flow_offset += p->offset_drift * dt * (dk_gauss(&p->rng) > 0 ? 1 : -1);
+    p->flow_offset += p->offset_drift * dt * (dk_gauss(&p->rng) > 0 ? 1 : -1) + p->offset_ramp * dt;
     double f = liquid / dt;
     if (p->bubble) f = 0.0;               /* thermal sensor sees air: no liquid signal */
     f += p->flow_offset + p->flow_noise * dk_gauss(&p->rng);

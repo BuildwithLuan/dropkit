@@ -36,7 +36,10 @@ int main(int argc, char **argv)
     dk_plant_t pl; dk_plant_init(&pl, seed); pl.gain_true = gain;
     hw->gain_true = gain;
     strncpy(hw->hwsim_version, DK_SW_VERSION, sizeof hw->hwsim_version - 1);
-    dk_set_prio(prio); dk_pin_cpu(cpu);
+    dk_hw_publish(hw);                     /* only now may the controller and watchdog attach */
+    dk_lock_memory();
+    if (dk_set_prio(prio)) fprintf(stderr, "dropkit-hwsim: WARNING running without its real-time priority\n");
+    dk_pin_cpu(cpu);
     dk_timer_t tm;
     if (dk_timer_start(&tm, period_us * 1000L, prio)) return 1;
     printf("dropkit-hwsim %s: virtual pump online (%s), prio %d, period %ld us, syringe gain %.4f, slack %.1f uL\n",
@@ -47,23 +50,33 @@ int main(int argc, char **argv)
         int64_t dt_ns = dk_timer_wait(&tm);
         if (dt_ns < 0) break;
         double dt = (double)dt_ns * 1e-9;
-        if (dt > 0.05) dt = 0.05;              /* clamp after a suspend */
+        if (dt > 1.0) dt = 1.0;                /* after a suspend: the model resumes, it does not catch up hours */
         uint32_t req = __atomic_load_n(&hw->fault_request, __ATOMIC_ACQUIRE);
         if ((req & DK_FAULT_AIR) && !(prev_faults & DK_FAULT_AIR)) dk_plant_inject_air(&pl, 30.0);
         if (!(req & DK_FAULT_AIR) && (prev_faults & DK_FAULT_AIR)) pl.air_left_ul = 0;  /* operator re-primed the line */
         if ((req & ~prev_faults) != 0) hw->fault_applied_ns = dk_now_ns();
         prev_faults = req;
         hw->fault_active = req;
-        int en = (int)__atomic_load_n(&hw->pump_enable, __ATOMIC_ACQUIRE) && !hw->wd_tripped;  /* relay latched open by the watchdog */
+        /* the watchdog latch wins over whatever the controller writes: relay open, clamp closed */
+        int wd = (int)__atomic_load_n(&hw->wd_tripped, __ATOMIC_ACQUIRE);
+        int en = (int)__atomic_load_n(&hw->pump_enable, __ATOMIC_ACQUIRE) && !wd;
+        int clamp = (int)__atomic_load_n(&hw->clamp_closed, __ATOMIC_ACQUIRE) || wd;
         int64_t rate = __atomic_load_n(&hw->cmd_rate_msps, __ATOMIC_ACQUIRE);
         int fwd = en && rate > 0;
         if (prev_fwd && !fwd) hw->fwd_stop_ns = dk_now_ns();   /* forward motion stopped */
         prev_fwd = fwd;
-        dk_plant_step(&pl, dt, rate, en, req & ~DK_FAULT_AIR, (int)hw->clamp_closed);
-        __atomic_store_n(&hw->encoder_steps, pl.steps, __ATOMIC_RELEASE);
-        hw->flow_nl_s = (int32_t)(pl.meas_flow * 1000.0);
-        hw->pressure_dmmhg = (int32_t)(pl.meas_press * 10.0);
-        hw->bubble = (uint32_t)pl.bubble;
+        /* a late period is integrated in <= 1 ms sub-steps, so the model covers the
+         * same elapsed time as the controller (which integrates the measured dt) */
+        int nsub = (int)(dt / 1e-3); if ((double)nsub * 1e-3 < dt - 1e-9) nsub++; if (nsub < 1) nsub = 1;
+        for (int k = 0; k < nsub; k++)
+            dk_plant_step(&pl, dt / nsub, rate, en, req & ~DK_FAULT_AIR, clamp);
+        /* publish one consistent sensor sample (sequence lock: odd = being written) */
+        __atomic_add_fetch(&hw->snap_seq, 1, __ATOMIC_ACQ_REL);
+        __atomic_store_n(&hw->encoder_steps, pl.steps, __ATOMIC_RELAXED);
+        __atomic_store_n(&hw->flow_nl_s, (int32_t)(pl.meas_flow * 1000.0), __ATOMIC_RELAXED);
+        __atomic_store_n(&hw->pressure_dmmhg, (int32_t)(pl.meas_press * 10.0), __ATOMIC_RELAXED);
+        __atomic_store_n(&hw->bubble, (uint32_t)pl.bubble, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&hw->snap_seq, 1, __ATOMIC_ACQ_REL);
         __atomic_store_n(&hw->truth_delivered_nl, (uint64_t)(pl.delivered_ul * 1000.0), __ATOMIC_RELEASE);
         __atomic_add_fetch(&hw->hw_tick, 1, __ATOMIC_RELEASE);
     }

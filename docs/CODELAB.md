@@ -1,17 +1,20 @@
-# Codelab: build a 1 ms safety-critical control loop on QNX 8.0
+# Codelab: a 1 ms safety-critical control loop on QNX 8.0
 
-**Pulse timers, a resource manager, priority inheritance and an independent watchdog, built
-step by step and measured.**
+**Pulse timers, a resource manager, priority inheritance, message passing and an independent
+watchdog: a guided, hands-on tour of a working codebase, with a measurement at every step.**
 
 | | |
 |---|---|
 | Duration | about 60–90 minutes |
 | Level | intermediate C. No prior QNX experience needed. |
-| You need | QNX SDP 8.0 (free non-commercial licence), a Linux or Windows host, and QEMU or a Raspberry Pi 4 |
-| You build | `dropkitd`, the controller of a **simulated** precision infusion pump, plus its virtual hardware and watchdog |
+| You need | QNX SDP 8.0 (free non-commercial licence), a Linux or Windows host, and a QNX 8.0 x86_64 target (QEMU; KVM strongly recommended for the timing steps) |
+| You build | `dropkitd`, the controller of a **simulated** precision infusion pump, plus its virtual hardware, watchdog and communication process |
 | Source | this repository (Apache-2.0) |
 
 > ⚠️ The pump is simulated. This is a teaching example, **not a medical device**.
+
+This is not a write-from-scratch tutorial: the code is complete. Each step opens the part of
+the source that uses one QNX mechanism, explains it, and has you run it and read a number.
 
 ## What you'll learn
 
@@ -19,10 +22,11 @@ step by step and measured.**
    `ClockCycles()`.
 2. Give threads a **priority plan** (`SCHED_FIFO`) and pin them to a CPU with a **runmask**.
 3. Expose your device as a file with a **resource manager**: `/dev/dropkit`.
-4. See **priority inversion** happen, then remove it with `PTHREAD_PRIO_INHERIT`.
-5. Add a **watchdog process** that cuts the motor when the controller hangs.
+4. Provoke **priority inversion**, and measure how long the control loop waits for a lock with
+   and without `PTHREAD_PRIO_INHERIT`.
+5. Add a **watchdog process** that cuts the motor when the controller hangs, and keeps it cut.
 6. Move the **command path into its own process** with `name_attach` / `MsgSend`, and reject
-   replayed, out-of-order and stale commands.
+   replayed, out-of-order and stale commands (but never a `stop`).
 7. Produce a reproducible measurement report from the target.
 
 ## Step 0 — Set up the SDK and a QNX 8.0 target
@@ -43,9 +47,15 @@ step by step and measured.**
    mkqnximage --type=qemu --arch=x86_64 --run
    ```
 
-   The VM boots to a shell. If the host has KVM (`/dev/kvm`), QEMU uses it. Without KVM the
-   target is fully emulated: timing numbers get worse but every step still works. Keep that in
-   mind when you read the jitter figures.
+   If the host has KVM (`/dev/kvm`), QEMU uses it. **Without KVM the target is fully
+   emulated:** the guest is stalled for milliseconds, sometimes hundreds of milliseconds, at
+   random. The functional steps still work, but you must relax DropKit's timing guard with
+   `-T 0` (shown in every command below as `$T0`), and the timing numbers (Steps 1, 2, 4)
+   describe the emulator, not QNX.
+
+   ```sh
+   T0=-T0        # on QEMU without KVM; leave empty (T0=) on KVM or real hardware
+   ```
 
 4. Get the sources and build for both the host and QNX:
 
@@ -55,8 +65,14 @@ step by step and measured.**
    make qnx                 # QNX: build/qnx-x86_64/*
    ```
 
-5. Copy `build/qnx-x86_64/*` and `scripts/run_demo.sh` to the target, for example with `scp`
-   to the VM's IP, which `mkqnximage --getip` prints. Run as `root`.
+5. Put `build/qnx-x86_64/*` and `scripts/run_demo.sh` on the target and work as `root` in that
+   folder. With networking, `scp` to the address `mkqnximage --getip` prints is simplest. In our
+   image `sshd` crashed at boot, so we @@TRANSFER_CODELAB@@.
+
+**Process hygiene.** Every step starts the processes it needs and stops them at the end, so the
+steps can be run in order. `dropkit-hwsim` refuses to start if another one is running; if a
+step was interrupted, run `slay dropkit-hwsim dropkit-wd dropkitd dropkit-comm dropkit-load`
+before the next one.
 
 ## Step 1 — A 1 ms loop driven by a pulse
 
@@ -69,7 +85,8 @@ t->chid = ChannelCreate(_NTO_CHF_PRIVATE);
 t->coid = ConnectAttach(0, 0, t->chid, _NTO_SIDE_CHANNEL, 0);
 SIGEV_PULSE_INIT(&ev, t->coid, prio, _PULSE_CODE_MINAVAIL, 0);   // pulse at `prio`
 timer_create(CLOCK_MONOTONIC, &ev, &t->tid);
-its.it_value.tv_nsec = its.it_interval.tv_nsec = period_ns;      // 1 000 000 ns
+its.it_value.tv_sec  = its.it_interval.tv_sec  = period_ns / 1000000000L;
+its.it_value.tv_nsec = its.it_interval.tv_nsec = period_ns % 1000000000L;   // 1 000 000 ns
 timer_settime(t->tid, 0, &its, NULL);
 ```
 
@@ -82,23 +99,31 @@ uint64_t now = dk_now_ns();          // ClockCycles() scaled by SYSPAGE_ENTRY(qt
 int64_t interval = now - t->last_ns; // jitter = interval - period
 ```
 
-**Try it.** Start the virtual hardware, then one scripted 20 s run:
+**Try it.** Start the virtual hardware and the watchdog (the controller refuses to start
+without a live watchdog), then one scripted 20 s run:
 
 ```sh
-./dropkit-hwsim &
-./dropkitd -t 20 -r 10
+./dropkit-hwsim & HW=$!; sleep 1
+./dropkit-wd & WD=$!
+./dropkitd $T0 -t 20 -r 10            # prints the report and exits
 ```
 
 Look at the `timing.*` lines of the report:
 
 - `interval_dev_min/max_us`: the worst early and late wake-ups.
-- `abs_dev_p999_us`: the 99.9th percentile.
-- `deadline_misses`: intervals longer than 1.5 × the period.
+- `abs_dev_p999_us`: the 99.9th percentile (`>=5000` means beyond the histogram).
+- `late_intervals`: wake-up intervals longer than 1.5 × the period. This is a lateness count,
+  not a completion deadline.
+
+Expected on real hardware or KVM: tens of µs. On QEMU without KVM: milliseconds, and without
+`-T 0` the run stops with `final.alarm TIMING` almost at once. That is the timing guard doing its
+job (scenario 00 of `run_demo.sh` shows it). Keep `hwsim` and the watchdog running for Step 2.
 
 ## Step 2 — A priority plan and a runmask
 
-Real-time design starts with a priority plan, not with code. DropKit uses rate-monotonic
-reasoning: the faster and more critical a task is, the higher its priority.
+Real-time design starts with a priority plan, not with code. DropKit uses fixed priorities by
+criticality (not pure rate-monotonic: the 2 ms watchdog sits above the 1 ms controller because
+it must preempt a runaway controller):
 
 | Process / thread | Priority | Period |
 |---|---|---|
@@ -106,7 +131,7 @@ reasoning: the faster and more critical a task is, the higher its priority.
 | `dropkit-wd` watchdog | 70 | 2 ms |
 | `dropkitd` control thread | 63 | 1 ms |
 | `dropkit-load` (test load) | 30 | – |
-| `dropkitd` logger, `/dev/dropkit` server | 10 | 1 s / on demand |
+| `dropkitd` logger, `/dev/dropkit` server, command channel | 10 | 1 s / on demand |
 
 Threads get explicit priorities at creation (`dk_thread()` uses `PTHREAD_EXPLICIT_SCHED` and
 `SCHED_FIFO`). `ThreadCtl(_NTO_TCTL_RUNMASK)` pins a thread to a CPU:
@@ -116,16 +141,21 @@ uintptr_t mask = (uintptr_t)1 << cpu;
 ThreadCtl(_NTO_TCTL_RUNMASK, (void *)mask);
 ```
 
+The report's `control.priority` line shows the priority and policy the control thread really
+got, and `control.cpu` says whether pinning failed.
+
 **Try it.** Load every CPU with busy threads at priority 30, then run the controller again:
 
 ```sh
-./dropkit-load -p 30 -n 4 -b 50 -i 1 &
-./dropkitd -t 20 -r 10
-kill %2
+N=$(pidin info | grep -c '^Processor[0-9]*:')     # one "ProcessorN:" line per CPU
+./dropkit-load -p 30 -n $N -b 50 -i 1 & LD=$!
+./dropkitd $T0 -t 20 -r 10
+kill $LD
+kill $WD $HW
 ```
 
-The control loop is above the load, so its jitter should barely move. Run `pidin` in another
-shell to watch the priorities.
+The control loop is above the load, so on real hardware its jitter should barely move. Run
+`pidin` in another shell while it runs to see the priorities.
 
 ## Step 3 — Your device as a file: a resource manager
 
@@ -143,57 +173,73 @@ iof.read  = io_read;                     // cat /dev/dropkit
 iof.write = io_write;                    // echo "start 10" > /dev/dropkit
 iofunc_attr_init(&attr, S_IFCHR | 0666, NULL, NULL);
 resmgr_attach(dpp, &ra, "/dev/dropkit", _FTYPE_ANY, 0, &cf, &iof, &attr);
-for (;;) { ctp = dispatch_block(ctp); dispatch_handler(ctp); }
+for (;;) {
+    dispatch_context_t *c = dispatch_block(ctp);   // keep the old pointer if this fails
+    if (c == NULL) { if (errno == EINTR) continue; break; }
+    ctp = c; dispatch_handler(ctp);
+}
 ```
 
-`io_write()` copies the client's bytes with `resmgr_msgget()` and parses a command.
-`io_read()` formats a status snapshot and replies with `MsgReply()`.
+`io_write()` refuses writes longer than its buffer (`E2BIG`: never run a truncated command),
+copies the bytes with `resmgr_msgget()` and checks it got all of them, drops to its own I/O
+priority, then parses a command. `io_read()` formats a status snapshot and replies with
+`MsgReply()`.
 
-**Try it.** As root:
+**Try it.** As root (`-F` accepts the test command `fault`):
 
 ```sh
-./dropkit-hwsim & sleep 1; ./dropkit-wd & ./dropkitd &
-cat /dev/dropkit
+./dropkit-hwsim & HW=$!; sleep 1
+./dropkit-wd & WD=$!
+./dropkitd $T0 -F & DK=$!; sleep 1
+cat /dev/dropkit                      # state=IDLE, watchdog=ok, selftest=ok
 echo "start 10 2" > /dev/dropkit      # 10 mL/h, stop after 2 mL
-sleep 5; cat /dev/dropkit             # state=RUNNING, estimated_ul climbs, syringe_gain_est converges to ~0.985
+sleep 15; cat /dev/dropkit            # state=RUNNING, estimated_ul climbs; syringe_gain_est moves
+                                      #   from 1.0 towards 0.985 once the line has been live 3 s
 echo "fault occlusion" > /dev/dropkit; sleep 3; cat /dev/dropkit   # alarm=OCCLUSION, relay=open
-echo "fault clear" > /dev/dropkit; echo reset > /dev/dropkit
+echo "fault clear" > /dev/dropkit; echo reset > /dev/dropkit; cat /dev/dropkit   # state=IDLE
 ```
 
-A bonus of message passing is that **the server inherits the client's priority** while it
-serves that client. An urgent client is never stuck behind a low-priority one inside the server.
+Keep these three processes running for Step 5.
 
-## Step 4 — Make priority inversion happen, then fix it
+A bonus of message passing is that the server **receives at the client's priority**. DropKit
+then lowers the handling thread to its own I/O priority (`pthread_setschedprio()`), so a
+high-priority client cannot make command parsing outrank the 1 ms loop.
 
-The control thread (63) and the logger (10) share one mutex. Run `dropkitd -I 300` to make the
-logger hold it for 300 µs once per second. Add a medium-priority CPU hog (30) on the same CPU.
-That is the classic recipe for unbounded priority inversion, the bug that reset the Mars
-Pathfinder lander:
+## Step 4 — Make priority inversion happen, then measure the fix
+
+The control thread (63) and the logger (10) share one mutex. `dropkitd -I 2000` makes the
+logger hold it for 2 ms once per second. A medium-priority CPU hog (30) on the same CPU, busy
+for 20 ms with only 1 ms pauses, is the classic recipe for unbounded priority inversion, the
+bug that reset the Mars Pathfinder lander:
 
 1. The logger takes the lock.
 2. The hog preempts the logger.
-3. The control thread needs the lock and waits for the hog to finish, even though the hog has
-   a lower priority than the control thread.
+3. The control thread needs the lock and waits for the hog, even though the hog has a lower
+   priority than the control thread.
+
+The report measures that wait directly: `control.lock_wait_max_us` is the longest time the
+control thread spent blocked on the mutex.
 
 ```sh
-./dropkit-load -p 30 -c 0 -b 20 -i 20 &
-./dropkitd -t 30 -r 10 -c 0 -I 300 -n    # PTHREAD_PRIO_NONE      → expect multi-ms stalls, misses
-./dropkitd -t 30 -r 10 -c 0 -I 300       # PTHREAD_PRIO_INHERIT   → bounded by the 300 µs critical section
-kill %1
+# stop Step 3's controller first:  kill $DK   (keep hwsim and the watchdog)
+./dropkit-load -p 30 -c 0 -b 20 -i 1 & LD=$!
+./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000 -n    # PTHREAD_PRIO_NONE    → expect waits up to the hog's 20 ms burst
+./dropkitd $T0 -t 30 -r 10 -c 0 -I 2000       # PTHREAD_PRIO_INHERIT → expect waits near the 2 ms critical section
+kill $LD
 ```
 
 With `PTHREAD_PRIO_INHERIT`, the kernel temporarily raises the logger to 63 while the control
 thread waits for it. The hog cannot preempt the logger any more, so the wait is bounded by the
-critical section. Compare `timing.interval_dev_max_us` and `deadline_misses` between the two
-reports.
+critical section. Compare `control.lock_wait_max_us` (and `timing.interval_dev_max_us`) between
+the two reports.
 
-> **On QEMU without KVM** this comparison is not meaningful: the emulator stalls the guest for
-> milliseconds at random, which swamps a 300 µs critical section. Our own emulated run was
-> inconclusive in runs 3 and 4 (run 4: 30.1 ms max with inheritance, 14.5 ms without; see
-> `results/qnx800-qemu-tcg-run4/`). Use KVM or a Raspberry Pi 4 for
-> this step.
+> **On QEMU without KVM** the emulator stalls the whole guest at random, so both runs can show
+> long waits and the comparison may not be conclusive. Our emulated results are in
+> `results/qnx800-qemu-tcg-run5/`, reported as they came out. Use KVM or real hardware for this
+> step.
 
-The fix in code is a single attribute:
+The fix in code is a single attribute (DropKit sets it explicitly, and `-n` sets
+`PTHREAD_PRIO_NONE` to show the problem):
 
 ```c
 pthread_mutexattr_setprotocol(&ma, PTHREAD_PRIO_INHERIT);
@@ -206,66 +252,95 @@ enough, because a memory bug or a lock-up can take it down too. `dropkit-wd` is 
 process** at a **higher priority** (70) that shares only the register block:
 
 ```c
-uint64_t hb = __atomic_load_n(&hw->ctrl_heartbeat, __ATOMIC_ACQUIRE);
-if (hb == last_hb && hw->wd_armed && hw->pump_enable && age > limit) {
-    __atomic_store_n(&hw->pump_enable, 0, __ATOMIC_RELEASE);   // open the motor relay
-    hw->wd_tripped = 1;                                         // latched until operator reset
+if (hb == last_hb && !hw->wd_tripped && hw->pump_enable && age > limit) {
+    __atomic_store_n(&hw->wd_tripped, 1, __ATOMIC_RELEASE);     // latch first: the hardware obeys it
+    __atomic_store_n(&hw->pump_enable, 0, __ATOMIC_RELEASE);    // open the motor relay
+    __atomic_store_n(&hw->clamp_closed, 1, __ATOMIC_RELEASE);   // close the line clamp
 }
 ```
 
-**Try it.** `echo "hang 300" > /dev/dropkit` freezes the control loop for 300 ms. The
-watchdog prints `heartbeat stale for ~10–12 ms -> MOTOR RELAY OPENED`. When the controller
-resumes, it sees the relay open behind its back and latches a `WATCHDOG` alarm. Scripted
-version: `./dropkitd -t 25 -r 10 -H 300@15`.
+It is armed whenever the motor relay is closed, including while the plunger backs off after an
+alarm. Only the watchdog writes `wd_tripped`; an operator `reset` merely asks it to release the
+latch. The latch survives a controller restart.
+
+**Try it.** With Step 3's processes running (restart `dropkitd $T0 -F &` if you stopped it in
+Step 4):
+
+```sh
+echo "start 10" > /dev/dropkit; sleep 5          # the pump must be RUNNING: the watchdog arms on the relay
+echo "hang 300" > /dev/dropkit; sleep 1          # freeze the control loop for 300 ms
+cat /dev/dropkit                                 # alarm=WATCHDOG, relay=open, clamp=CLOSED, watchdog=TRIPPED
+echo "start 10" > /dev/dropkit                   # refused (Resource busy) while the latch is set
+echo reset > /dev/dropkit; sleep 1; cat /dev/dropkit   # watchdog=ok again
+kill $DK $WD $HW
+```
+
+The watchdog prints `heartbeat stale for ~10–12 ms -> MOTOR RELAY OPENED`. Scripted versions:
+`./dropkitd $T0 -t 25 -r 10 -H 300@15` (scenario 11) and scenario 11b, which restarts the
+controller after the trip and shows that the new one refuses to start.
 
 ## Step 6 — Give the command path its own process
 
-The resource manager in Step 3 lives inside `dropkitd`. A parsing bug or a hostile client there
-shares an address space with the 1 ms loop. QNX makes splitting it cheap, because a "device" is
-just a server that receives messages.
+The resource manager in Step 3 lives inside `dropkitd`. A bug in its message handling shares
+an address space with the 1 ms loop. QNX makes splitting it cheap, because a "device" is just a
+server that receives messages. Note what moves and what does not: `dropkit-comm` takes over
+`/dev/dropkit` and the client connections; command parsing and validation stay in `dropkitd`.
 
 The controller publishes a named channel and validates everything it receives:
 
 ```c
 name_attach_t *att = name_attach(NULL, "dropkit-ctl", 0);   // /dev/name/local/dropkit-ctl
 for (;;) {
-    int rcvid = MsgReceive(att->chid, &u, sizeof u, NULL);
+    struct _msg_info info;
+    int rcvid = MsgReceive(att->chid, &u, sizeof u, &info);
     if (rcvid == 0) {                       // pulse: a client went away
         if (u.p.code == _PULSE_CODE_DISCONNECT) ConnectDetach(u.p.scoid);
         continue;
     }
     if (u.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }  // name_open()
-    ...                                     // DK_MSG_CMD: check, act, reply with an errno
+    // DK_MSG_CMD: the declared length must fit both the text field and info.msglen,
+    // otherwise MsgError(rcvid, EBADMSG); then check, act, reply with an errno
 }
 ```
 
-`dropkit-comm` is a separate process that owns `/dev/dropkit` and only forwards bytes:
+`dropkit-comm` is a separate process that owns `/dev/dropkit` and only forwards bytes, with a
+bounded wait so a stuck controller cannot hang every client:
 
 ```c
 if (coid == -1) coid = name_open("dropkit-ctl", 0);
-MsgSend(coid, &msg, sizeof msg, &reply, sizeof reply.err);   // blocks; the server runs at our priority
-return reply.err;                                            // the writer's write() fails with it
+uint64_t tmo = 200000000;                                       // 200 ms
+TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &tmo, NULL);
+MsgSend(coid, &msg, sizeof msg, &reply, sizeof reply.err);
+return reply.err;                                               // the writer's write() fails with it
 ```
 
-Every command carries `@<sequence> <client monotonic ms>`. The controller keeps the last
-accepted sequence number and refuses anything not newer (`EALREADY`), older than 500 ms or from
-the future (`ETIMEDOUT`), or without the envelope (`EACCES`). `dropkit-ctl` adds the envelope.
-`start` and `bolus` are then checked against the selected drug-library entry (`EPERM`), and a
-bolus always runs at that entry's bolus rate.
+Every command carries `@<sequence> <client CLOCK_MONOTONIC ms>`. The controller keeps the last
+accepted sequence number and refuses anything not newer (`EALREADY`), a jump of more than an
+hour of microseconds (`ERANGE`, so one bad number cannot lock the channel), older than 500 ms or
+more than 100 ms ahead (`ETIMEDOUT`), or without the envelope (`EACCES`). `start` and `bolus`
+are then checked against the selected drug-library entry (`EPERM`), and a bolus always runs at
+that entry's bolus rate. **`stop` is always accepted**, whatever its envelope: refusing the safe
+direction would be the wrong failure. `dropkit-ctl` adds the envelope.
 
 **Try it.**
 
 ```sh
-./dropkitd -s -X & ./dropkit-comm &
-./dropkit-ctl start 10            # accepted
-./dropkit-ctl -a 5000 stop        # REJECTED: Connection timed out (5 s old)
-./dropkit-ctl -s 1 stop           # REJECTED: Operation already in progress (old sequence)
-echo stop > /dev/dropkit          # REJECTED: Permission denied (no envelope)
-slay -9 dropkit-comm              # the pump keeps running: cat /dev/dropkit fails, nothing else
-./dropkit-comm &                  # reconnects with name_open(); status shows the same run
+./dropkit-hwsim & HW=$!; sleep 1
+./dropkit-wd & WD=$!
+./dropkitd $T0 -s -X & DK=$!; sleep 1
+./dropkit-comm & CM=$!; sleep 1
+./dropkit-ctl start 10              # accepted
+./dropkit-ctl -a 5000 bolus 0.1     # REJECTED: Connection timed out (5 s old)
+./dropkit-ctl -s 1 bolus 0.1        # REJECTED: Operation already in progress (old sequence)
+echo "bolus 0.1" > /dev/dropkit     # REJECTED: Permission denied (no envelope)
+kill -9 $CM                         # the pump keeps running: cat /dev/dropkit fails, nothing else
+./dropkit-comm & CM=$!; sleep 1     # reconnects with name_open(); status shows the same run
+./dropkit-ctl status
+./dropkit-ctl -a 5000 -s 2 stop     # stale and old, but accepted: stop
+kill $CM $DK $WD $HW
 ```
 
-Scenario 27 of `run_demo.sh` does exactly this and records the replies.
+Scenario 27 of `run_demo.sh` does the same and records the replies.
 
 ## Step 7 — Measure everything
 
@@ -274,34 +349,45 @@ sh run_demo.sh ./ ./results/run1 60
 cat ./results/run1/summary.txt
 ```
 
-Twenty-nine scenarios run in about 35 minutes (`DK_ONLY="18 19"` picks a subset). On QEMU without KVM, prefix the command with
-`DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000`: scenario 00 still shows the timing guard stopping
-the pump when emulated timing stalls, and the others run to completion. The scenarios are:
+Thirty scenarios run in about 35–40 minutes (`DK_ONLY="18 19"` picks a subset). On QEMU without
+KVM, prefix the command with `DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000`: scenario 00 still
+shows the timing guard stopping the pump when emulated timing stalls, and scenario 11 keeps the
+default 10 ms watchdog. The script ends with `failed scenarios: none` (exit status 0) when every
+scenario produced its report. The scenarios are:
 
 - the timing guard at its default threshold (00);
-- accuracy, closed loop vs open loop;
-- timing under full CPU load;
-- priority inversion with and without priority inheritance;
-- five fault injections: occlusion, air, runaway, free flow and controller hang;
-- start-up with and without fast start, low-rate accuracy after a calibration prime;
-- occlusion release with and without plunger back-off, free flow with and without the clamp;
-- boluses at capped rates and an over-limit request; the command path (27); `test_core` (28).
+- accuracy, closed loop vs open loop (01–03);
+- timing under load on every CPU (04);
+- priority inversion with and without priority inheritance (05, 06);
+- five fault injections: occlusion, air, runaway, free flow and controller hang (07–11), and the
+  watchdog latch surviving a controller restart (11b);
+- start-up with and without fast start, low-rate accuracy after a calibration prime (12–17);
+- occlusion release with and without plunger back-off, free flow with and without the clamp
+  (18–23);
+- boluses at capped rates and an over-limit request (24–26); the command path (27);
+  `test_core` on the target (28).
 
-Each scenario produces a `.report`, a 1 Hz `.csv` and the console output.
+Each scenario produces a `.report`, a 1 Hz `.csv` and the console output (`.out`); 11b produces
+two of each, 27 adds `.ctl.txt`, and 28 produces only `28_test_core.txt`.
 
 How to read the accuracy lines:
 
 - The simulated syringe is 1.5 % undersized. Open loop (`02`) therefore reads about −1.5 %.
 - Closed loop (`01`, `03`) learns `syringe_gain_estimated ≈ 0.985` from the flow sensor and
-  cancels the error.
+  cancels most of the error. In 60 s runs the result varies by a few tenths of a percent from
+  run to run; `test_core` gives the spread over 10 seeds.
 - `accuracy.trumpet_XXs` is the worst mean-flow error over windows of XX seconds, in the style
-  of IEC 60601-2-24 trumpet curves.
+  of IEC 60601-2-24 trumpet curves (which use minutes, not seconds).
 
 ## Where to go next
 
 - Replace `dropkit-hwsim` with a real driver: keep the `dk_hw_t` contract and fill it from
-  GPIO/PWM and SPI or I²C sensors. On a Raspberry Pi 4, build with `make qnx ARCH=aarch64le`.
-- Move the safety supervisor into its own process and use QNX adaptive partitioning to
-  guarantee its CPU budget; give `dropkit-comm` a small partition so a flood of requests cannot
-  starve anything else.
-- Read the QNX docs on resource managers, pulses, and `pthread_mutexattr_setprotocol()`.
+  GPIO/PWM and SPI or I²C sensors. For a Raspberry Pi 4, `make qnx ARCH=aarch64le` should build
+  (we have not tested it).
+- Move the safety supervisor into its own process, split the shared register block so each
+  writer owns its part, and give the watchdog a read-only view of the controller's outputs.
+- Drop root privileges with `procmgr_ability()`, add a restart supervisor, and look into CPU
+  budgets for the comm process (check what your QNX 8.0 release offers, e.g. adaptive
+  partitioning).
+- Read the QNX docs on resource managers, pulses, `TimerTimeout()` and
+  `pthread_mutexattr_setprotocol()`.

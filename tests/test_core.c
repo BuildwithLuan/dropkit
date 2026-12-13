@@ -22,6 +22,9 @@ typedef struct {
     double sec_acc, mark;     /* per-second ground truth while RUNNING */
     dk_trumpet_t tr;
     double alarm_t;           /* sim time of the first alarm */
+    int vardt;                /* tick interval alternates 0.4 / 1.6 ms (variable dt) */
+    int motor_stuck;          /* relay closed but the motor does not move */
+    int stale;                /* sensors frozen (hardware stopped publishing) */
 } sim_t;
 static sim_t S, S2;           /* large (trumpet buffer): keep off the stack */
 
@@ -40,10 +43,12 @@ static void sim_start(sim_t *s, double rate, double vtbi)
 }
 static void sim_run(sim_t *s, double secs)
 {
-    const double dt = 1e-3;
-    for (long k = 0, n = (long)llround(secs / dt); k < n; k++, s->t += dt) {
-        dk_plant_step(&s->p, dt, s->c.out_msps, s->c.out_enable, s->faults, s->c.out_clamp);
-        dk_inputs_t in = { dt, s->p.steps, s->p.meas_flow, s->p.meas_press, s->p.bubble, s->c.out_enable, 0 };
+    for (long k = 0, n = (long)llround(secs / 1e-3); k < n; k++) {
+        double dt = s->vardt ? (k & 1 ? 1.6e-3 : 0.4e-3) : 1e-3;
+        s->t += dt;
+        dk_plant_step(&s->p, dt, s->c.out_msps, s->c.out_enable && !s->motor_stuck, s->faults, s->c.out_clamp);
+        dk_inputs_t in = { .dt = dt, .encoder = s->p.steps, .flow = s->p.meas_flow, .pressure = s->p.meas_press,
+                           .bubble = s->p.bubble, .relay_on = s->c.out_enable, .late = 0, .sensor_stale = s->stale };
         dk_ctrl_tick(&s->c, &in);
         if (s->c.state == DK_ALARM && s->alarm_t < 0) s->alarm_t = s->t;
         if (s->c.state == DK_RUNNING) {
@@ -104,8 +109,8 @@ int main(void)
     printf("[commands] sequence number + age envelope, drug limits\n");
     {
         dk_seq_t q = { .strict = 1, .max_age_ms = 500 };
-        char l1[] = "@10 1000 start 10", l2[] = "@10 1001 stop", l3[] = "@9 1002 stop", l4[] = "@11 300 stop",
-             l5[] = "@12 1700 stop", l6[] = "stop", l7[] = "@13 1900 bolus 1", *b;
+        char l1[] = "@10 1000 start 10", l2[] = "@10 1001 bolus 0.1", l3[] = "@9 1002 bolus 0.1", l4[] = "@11 300 bolus 0.1",
+             l5[] = "@12 1700 bolus 0.1", l6[] = "bolus 0.1", l7[] = "@13 1900 bolus 1", *b;
         int r1 = dk_cmd_unwrap(&q, l1, 1005, &b);  CHECK(r1 == 0 && !strcmp(b, "start 10"), "valid command rejected");
         int r2 = dk_cmd_unwrap(&q, l2, 1006, &b);  CHECK(r2 == EALREADY, "replayed seq accepted");
         int r3 = dk_cmd_unwrap(&q, l3, 1007, &b);  CHECK(r3 == EALREADY, "out-of-order seq accepted");
@@ -114,7 +119,20 @@ int main(void)
         int r6 = dk_cmd_unwrap(&q, l6, 1500, &b);  CHECK(r6 == EACCES, "plain command accepted in strict mode");
         int r7 = dk_cmd_unwrap(&q, l7, 1950, &b);  CHECK(r7 == 0, "valid command after rejections refused");
         printf("  valid=%d replay=%d out-of-order=%d stale=%d future=%d plain=%d next-valid=%d  (0=accepted)\n", r1, r2, r3, r4, r5, r6, r7);
-        printf("  counters: rejected_order=%llu rejected_stale=%llu\n", (unsigned long long)q.rejected_order, (unsigned long long)q.rejected_stale);
+        /* the safe direction is never refused: stale, replayed and plain "stop" are accepted */
+        char s1[] = "@5 100 stop", s2[] = "stop", s3[] = "@1 1900 stop";
+        int t1 = dk_cmd_unwrap(&q, s1, 1950, &b);  CHECK(t1 == 0 && !strcmp(b, "stop"), "stale stop refused");
+        int t2 = dk_cmd_unwrap(&q, s2, 1950, &b);  CHECK(t2 == 0, "plain stop refused in strict mode");
+        int t3 = dk_cmd_unwrap(&q, s3, 1950, &b);  CHECK(t3 == 0, "replayed stop refused");
+        /* one huge sequence number must not lock the command path */
+        char h1[] = "@18446744073709551615 1960 bolus 0.1", h2[] = "@14 1960 bolus 0.1", h3[] = "@-1 1960 bolus 0.1";
+        int u1 = dk_cmd_unwrap(&q, h1, 1960, &b);  CHECK(u1 == ERANGE, "sequence jump to UINT64_MAX accepted");
+        int u2 = dk_cmd_unwrap(&q, h2, 1960, &b);  CHECK(u2 == 0, "command after refused jump blocked");
+        int u3 = dk_cmd_unwrap(&q, h3, 1960, &b);  CHECK(u3 == EINVAL, "negative sequence accepted");
+        printf("  stop exception: stale=%d plain=%d replay=%d (0=accepted)  seq UINT64_MAX=%d next=%d negative=%d\n",
+               t1, t2, t3, u1, u2, u3);
+        printf("  counters: rejected_order=%llu rejected_stale=%llu safe_accepted=%llu\n", (unsigned long long)q.rejected_order,
+               (unsigned long long)q.rejected_stale, (unsigned long long)q.safe_accepted);
         const dk_drug_t *g = dk_drug_find("generic"), *sp = dk_drug_find("slowpush_demo"), *nb = dk_drug_find("nobolus_demo");
         CHECK(g && sp && nb, "drug lookup");
         if (g && sp && nb) {
@@ -287,6 +305,86 @@ int main(void)
                dk_state_name(s->c.state), s->p.delivered_ul, err);
         CHECK(s->c.state == DK_DONE, "VTBI not completed (%s %s)", dk_state_name(s->c.state), dk_alarm_name(s->c.alarm));
         CHECK(fabs(err) < 1.0, "VTBI volume error");
+    }
+    printf("[robustness] supervision under variable tick, stuck motor, frozen sensors, aborted bolus\n");
+    {   /* air detection uses measured time, not tick count: 5 ms of bubble with 0.4/1.6 ms ticks */
+        sim_t *s = &S; sim_init(s, 21, 1); s->vardt = 1;
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        double t0 = s->t; dk_plant_inject_air(&s->p, 30.0); sim_run(s, 5.0);
+        printf("  variable dt (0.4/1.6 ms): air -> %s after %.4f s\n", dk_alarm_name(s->c.alarm), s->alarm_t - t0);
+        CHECK(s->c.alarm == DK_ALM_AIR && s->alarm_t - t0 < 0.02, "variable dt air detection");
+    }
+    {   /* one single 30 ms gap trips the timing guard even if the next ticks are on time */
+        sim_t *s = &S; sim_init(s, 27, 1);
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        dk_plant_step(&s->p, 0.030, s->c.out_msps, s->c.out_enable, 0, s->c.out_clamp);
+        dk_inputs_t in = { .dt = 0.030, .encoder = s->p.steps, .flow = s->p.meas_flow, .pressure = s->p.meas_press,
+                           .relay_on = 1, .late = 1 };
+        dk_ctrl_tick(&s->c, &in);
+        printf("  single 30 ms gap -> %s\n", dk_alarm_name(s->c.alarm));
+        CHECK(s->c.alarm == DK_ALM_TIMING, "single long gap not caught");
+    }
+    {   /* fast start with a jammed motor: no line contact ever -> alarm within the time limit */
+        sim_t *s = &S; sim_init(s, 22, 1); s->motor_stuck = 1;
+        sim_start(s, 1.0, 0); sim_run(s, 20.0);
+        printf("  motor jammed during fast start -> %s at run time %.2f s\n", dk_alarm_name(s->c.alarm), s->c.alarm_t);
+        CHECK(s->c.alarm == DK_ALM_UNDER && s->c.alarm_t <= 10.1, "jammed fast start not detected in time");
+    }
+    {   /* occlusion relief with a jammed motor: back-off stops after its time limit */
+        sim_t *s = &S; sim_init(s, 23, 1);
+        sim_start(s, 100.0, 0); sim_run(s, 30.0);
+        s->faults = DK_FAULT_OCCLUSION;
+        for (int k = 0; k < 5000 && s->c.state != DK_ALARM; k++) sim_run(s, 0.001);
+        s->motor_stuck = 1; sim_run(s, 5.0);       /* jams right as the back-off starts */
+        printf("  relief with jammed motor -> relief_timeout=%d, motor %s\n", s->c.relief_timeout, s->c.out_enable ? "ON" : "off");
+        CHECK(s->c.state == DK_ALARM && s->c.relief_timeout && !s->c.out_enable, "relief did not time out");
+    }
+    {   /* frozen sensor sample -> SENSOR_STALE */
+        sim_t *s = &S; sim_init(s, 24, 1);
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        s->stale = 1; sim_run(s, 1.0);
+        printf("  sensors frozen -> %s\n", dk_alarm_name(s->c.alarm));
+        CHECK(s->c.alarm == DK_ALM_SENSOR, "stale sensors not detected");
+    }
+    {   /* a bolus cut short by an alarm is reported as aborted, not completed */
+        sim_t *s = &S; sim_init(s, 25, 1);
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        dk_ctrl_bolus(&s->c, 1.0, 60.0); sim_run(s, 5.0);
+        s->faults = DK_FAULT_OCCLUSION; sim_run(s, 10.0);
+        printf("  bolus interrupted by %s -> aborted=%d, given %.1f uL of 1000\n", dk_alarm_name(s->c.alarm),
+               s->c.bolus_aborted, s->c.bolus_given_ul);
+        CHECK(s->c.bolus_aborted == 1, "aborted bolus not flagged");
+    }
+    {   /* sensitivity: a deterministic sensor zero drift that the 2 s auto-zero cannot remove */
+        double ramps[] = {0.0, 0.00001, 0.0001};
+        for (int k = 0; k < 3; k++) {
+            sim_t *s = &S; sim_init(s, 28, 1); s->p.offset_ramp = ramps[k];
+            sim_start(s, 10.0, 0); sim_run(s, 2.0 + 20.0);
+            double d0 = s->p.delivered_ul, c0 = s->c.cmd_ul;
+            sim_run(s, 300.0);
+            double e = 100.0 * ((s->p.delivered_ul - d0) - (s->c.cmd_ul - c0)) / (s->c.cmd_ul - c0);
+            printf("  10 mL/h, sensor zero drifting %.5f uL/s per s (%.3f uL/s after 300 s) -> volume error %+.3f %%\n",
+                   ramps[k], ramps[k] * 322, e);
+        }
+    }
+    {   /* occlusion at 1 mL/h: the early step/flow check needs > 2 uL of steps per second, so at
+         * low rates the independent flow channel (UNDER_INFUSION) or the pressure limit catches it */
+        sim_t *s = &S; sim_init(s, 29, 1);
+        sim_start(s, 1.0, 0); sim_run(s, 30.0);
+        double t0 = s->t; s->faults = DK_FAULT_OCCLUSION; sim_run(s, 1200.0);
+        printf("  occlusion at 1 mL/h -> %s after %.0f s (early step/flow check inactive below ~7 mL/h)\n",
+               dk_alarm_name(s->c.alarm), s->alarm_t - t0);
+        CHECK(s->c.alarm == DK_ALM_OCCLUSION || s->c.alarm == DK_ALM_UNDER, "1 mL/h occlusion not detected within 20 min");
+    }
+    {   /* rate correction cap at 1 mL/h: +10 % + 0.05 uL/s */
+        sim_t *s = &S; sim_init(s, 26, 1);
+        sim_start(s, 1.0, 0); sim_run(s, 30.0);
+        s->c.est_ul -= 50.0;          /* pretend a large deficit */
+        sim_run(s, 0.002);
+        double cap = 0.10 * s->c.rate_ul_s + 0.05;
+        printf("  1 mL/h with a 50 uL deficit -> commanded %.3f uL/s (target %.3f, cap +%.3f = +%.0f %%)\n",
+               s->c.out_rate_ul_s, s->c.rate_ul_s, cap, 100.0 * cap / s->c.rate_ul_s);
+        CHECK(s->c.out_rate_ul_s <= s->c.rate_ul_s + cap + 1e-9, "rate cap exceeded");
     }
     printf(fails ? "RESULT: %d FAILED\n" : "RESULT: all tests passed\n", fails);
     return fails ? 1 : 0;

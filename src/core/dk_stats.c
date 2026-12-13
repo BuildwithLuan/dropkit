@@ -14,7 +14,7 @@ void dk_jitter_add(dk_jitter_t *j, int64_t dev, int64_t exec, int miss)
     int64_t a = dev < 0 ? -dev : dev;
     j->sum_abs_ns += (double)a;
     int64_t us = a / 1000;
-    j->hist[us > DK_HIST_US ? DK_HIST_US : us]++;
+    j->hist[us >= DK_HIST_US ? DK_HIST_US : us]++;      /* last bucket: >= DK_HIST_US */
     j->exec_sum_ns += (double)exec;
     if (exec > j->exec_max_ns) j->exec_max_ns = exec;
     if (miss) j->misses++;
@@ -24,8 +24,8 @@ double dk_jitter_pct_us(const dk_jitter_t *j, double pct)
 {
     if (!j->n) return 0;
     uint64_t want = (uint64_t)(pct / 100.0 * (double)j->n), acc = 0;
-    for (int i = 0; i <= DK_HIST_US; i++) { acc += j->hist[i]; if (acc > want) return i + 1; }
-    return DK_HIST_US;
+    for (int i = 0; i <= DK_HIST_US; i++) { acc += j->hist[i]; if (acc > want) return i < DK_HIST_US ? i + 1 : -DK_HIST_US; }
+    return -DK_HIST_US;   /* negative: at or above the histogram range */
 }
 
 void dk_jitter_print(FILE *f, const dk_jitter_t *j, long period_ns)
@@ -36,9 +36,11 @@ void dk_jitter_print(FILE *f, const dk_jitter_t *j, long period_ns)
     fprintf(f, "timing.interval_dev_min_us %.1f\n", j->min_ns / 1000.0);
     fprintf(f, "timing.interval_dev_max_us %.1f\n", j->max_ns / 1000.0);
     fprintf(f, "timing.abs_dev_mean_us  %.2f\n", j->sum_abs_ns / (double)j->n / 1000.0);
-    fprintf(f, "timing.abs_dev_p99_us   <=%.0f\n", dk_jitter_pct_us(j, 99.0));
-    fprintf(f, "timing.abs_dev_p999_us  <=%.0f\n", dk_jitter_pct_us(j, 99.9));
-    fprintf(f, "timing.deadline_misses  %llu (interval > 1.5 x period)\n", (unsigned long long)j->misses);
+    for (int k = 0; k < 2; k++) {
+        double v = dk_jitter_pct_us(j, k ? 99.9 : 99.0);
+        fprintf(f, "timing.abs_dev_%s_us  %s%.0f\n", k ? "p999" : "p99 ", v < 0 ? ">=" : "<=", v < 0 ? -v : v);
+    }
+    fprintf(f, "timing.late_intervals   %llu (wake-up interval > 1.5 x period; not a completion deadline)\n", (unsigned long long)j->misses);
     fprintf(f, "timing.exec_mean_us     %.2f\n", j->exec_sum_ns / (double)j->n / 1000.0);
     fprintf(f, "timing.exec_max_us      %.1f\n", j->exec_max_ns / 1000.0);
 }

@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <time.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
@@ -28,8 +29,12 @@ static int to_ctrl(const dk_msg_t *m, dk_reply_t *r, size_t rlen)
 {
     for (int attempt = 0; attempt < 2; attempt++) {
         if (coid == -1 && (coid = name_open(DK_CTL_NAME, 0)) == -1) return EHOSTDOWN;
+        /* bounded wait: a controller that stops answering must not hang the writer */
+        uint64_t tmo = 200000000ull;   /* 200 ms */
+        TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &tmo, NULL);
         if (MsgSend(coid, m, sizeof *m, r, rlen) != -1) return 0;
         int e = errno;
+        if (e == ETIMEDOUT) return ETIMEDOUT;
         name_close(coid); coid = -1;
         if (e != EBADF && e != ESRCH) return e;
     }
@@ -46,9 +51,11 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
         dk_msg_t m = { DK_MSG_STATUS, 0, "" };
         memset(&rep, 0, sizeof rep);
         if ((st = to_ctrl(&m, &rep, sizeof rep)) != 0) return st;
-        len = (int)strnlen(rep.text, sizeof rep.text);
-        len += snprintf(rep.text + len, sizeof rep.text - (size_t)len, "comm_pid=%d\ncomm_forwarded=%llu\ncomm_errors=%llu\n",
-                        getpid(), fwd_ok, fwd_err);
+        len = (int)strnlen(rep.text, sizeof rep.text - 1);
+        int add = snprintf(rep.text + len, sizeof rep.text - (size_t)len, "comm_pid=%d\ncomm_forwarded=%llu\ncomm_errors=%llu\n",
+                           getpid(), fwd_ok, fwd_err);
+        if (add > 0) len += add;
+        if ((size_t)len >= sizeof rep.text) len = (int)sizeof rep.text - 1;
     }
     size_t left = ocb->offset < len ? (size_t)(len - ocb->offset) : 0;
     size_t nb = msg->i.nbytes < left ? msg->i.nbytes : left;
@@ -63,9 +70,12 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
     dk_msg_t m; memset(&m, 0, sizeof m);
     if ((st = iofunc_write_verify(ctp, msg, ocb, NULL)) != EOK) return st;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
-    size_t nb = _IO_WRITE_GET_NBYTES(msg), take = nb < sizeof m.text ? nb : sizeof m.text;
-    if (resmgr_msgget(ctp, m.text, take, sizeof msg->i) == -1) return errno;
-    m.type = DK_MSG_CMD; m.len = (uint16_t)take;
+    size_t nb = _IO_WRITE_GET_NBYTES(msg);
+    if (nb > sizeof m.text) return E2BIG;              /* never forward a truncated command */
+    int got = resmgr_msgget(ctp, m.text, nb, sizeof msg->i);
+    if (got == -1) return errno;
+    if ((size_t)got != nb) return EIO;
+    m.type = DK_MSG_CMD; m.len = (uint16_t)nb;
     dk_reply_t rep; rep.err = 0;
     if ((st = to_ctrl(&m, &rep, sizeof rep.err)) != 0) { fwd_err++; return st; }
     fwd_ok++;
@@ -93,8 +103,11 @@ int main(int argc, char **argv)
     printf("dropkit-comm: pid %d owns /dev/dropkit, forwarding to %s (prio %d)\n", getpid(), DK_CTL_NAME, prio);
     fflush(stdout);
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
+    if (!ctp) { perror("dispatch_context_alloc"); return 1; }
     for (;;) {
-        if ((ctp = dispatch_block(ctp)) == NULL) { if (errno == EINTR) continue; perror("dispatch_block"); return 1; }
+        dispatch_context_t *c = dispatch_block(ctp);
+        if (c == NULL) { if (errno == EINTR) continue; perror("dispatch_block"); return 1; }
+        ctp = c;
         dispatch_handler(ctp);
     }
 }

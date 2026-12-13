@@ -15,7 +15,8 @@ typedef struct {
     double slack_max;        /* uL of mechanical slack (lead-screw backlash, plunger stiction) */
     double flow_noise;       /* sensor noise sigma, uL/s                  */
     double flow_offset;      /* sensor zero offset, uL/s                  */
-    double offset_drift;     /* offset drift, uL/s per s                  */
+    double offset_drift;     /* random-walk step of the offset per tick, x dt (uL/s per s): small, zero-mean */
+    double offset_ramp;      /* deterministic offset drift, uL/s per s (0 by default; sensitivity test) */
     double press_noise;      /* pressure sensor sigma, mmHg               */
     /* state */
     double slack_ul;         /* slack still to take up before fluid moves */
@@ -26,7 +27,7 @@ typedef struct {
     double meas_flow;        /* last sensor flow reading, uL/s            */
     double meas_press;       /* last sensor pressure, mmHg                */
     int    bubble;           /* air-in-line detector output               */
-    int64_t step_acc_milli;  /* step generator phase accumulator          */
+    double  step_acc;        /* step generator phase accumulator (steps)  */
     int64_t steps;           /* encoder (signed: retraction counts down)  */
     uint64_t rng;
 } dk_plant_t;

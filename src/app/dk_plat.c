@@ -39,7 +39,7 @@ int dk_timer_start(dk_timer_t *t, long period_ns, int prio)
     /* The pulse carries the priority: the receiving thread runs at `prio`. */
     SIGEV_PULSE_INIT(&ev, t->coid, prio, _PULSE_CODE_MINAVAIL, 0);
     if (timer_create(CLOCK_MONOTONIC, &ev, &t->tid) == -1) { perror("timer_create"); return -1; }
-    its.it_value.tv_sec = 0;   its.it_value.tv_nsec = period_ns;
+    its.it_value.tv_sec = period_ns / 1000000000L;   its.it_value.tv_nsec = period_ns % 1000000000L;
     its.it_interval.tv_sec = period_ns / 1000000000L;
     its.it_interval.tv_nsec = period_ns % 1000000000L;
     if (timer_settime(t->tid, 0, &its, NULL) == -1) { perror("timer_settime"); return -1; }
@@ -63,11 +63,15 @@ int64_t dk_timer_wait(dk_timer_t *t)
     return d;
 }
 
-void dk_pin_cpu(int cpu)
+int dk_pin_cpu(int cpu)
 {
-    if (cpu < 0) return;
+    if (cpu < 0) return 0;
+    if (cpu >= (int)(sizeof(uintptr_t) * 8) || cpu >= _syspage_ptr->num_cpu) {
+        fprintf(stderr, "dk_pin_cpu: no CPU %d (have %d)\n", cpu, _syspage_ptr->num_cpu); return -1;
+    }
     uintptr_t mask = (uintptr_t)1 << cpu;
-    if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)mask) == -1) perror("ThreadCtl(RUNMASK)");
+    if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)mask) == -1) { perror("ThreadCtl(RUNMASK)"); return -1; }
+    return 0;
 }
 #else
 uint64_t dk_now_ns(void)
@@ -93,14 +97,15 @@ int64_t dk_timer_wait(dk_timer_t *t)
     t->last_ns = now;
     return d;
 }
-void dk_pin_cpu(int cpu)
+int dk_pin_cpu(int cpu)
 {
+    if (cpu < 0) return 0;
 #ifdef __linux__
-    if (cpu < 0) return;
+    if (cpu >= CPU_SETSIZE) return -1;
     cpu_set_t s; CPU_ZERO(&s); CPU_SET(cpu, &s);
-    pthread_setaffinity_np(pthread_self(), sizeof s, &s);
+    return pthread_setaffinity_np(pthread_self(), sizeof s, &s) ? -1 : 0;
 #else
-    (void)cpu;
+    return -1;
 #endif
 }
 #endif
@@ -129,9 +134,28 @@ int dk_thread(pthread_t *th, int prio, void *(*fn)(void *), void *arg)
     return e;
 }
 
+/* create = 1 (hwsim): become the single owner of a fresh block. A block left by
+ * a crashed hwsim (its hw_tick no longer advances) is replaced; a live one is
+ * refused. The block is published (magic) by dk_hw_publish() only after the
+ * owner has finished initialising it. */
 dk_hw_t *dk_hw_map(int create)
 {
-    int fd = shm_open(DK_HW_SHM_NAME, create ? (O_RDWR | O_CREAT) : O_RDWR, 0666);
+    int fd = -1;
+    if (create) {
+        fd = shm_open(DK_HW_SHM_NAME, O_RDWR | O_CREAT | O_EXCL, 0600);
+        if (fd == -1 && errno == EEXIST) {
+            dk_hw_t *old = dk_hw_map(0);
+            if (old) {
+                uint64_t t0 = __atomic_load_n(&old->hw_tick, __ATOMIC_ACQUIRE);
+                usleep(100000);
+                uint64_t t1 = __atomic_load_n(&old->hw_tick, __ATOMIC_ACQUIRE);
+                munmap(old, sizeof *old);
+                if (t1 != t0) { fprintf(stderr, "another dropkit-hwsim is running\n"); return NULL; }
+            }
+            shm_unlink(DK_HW_SHM_NAME);             /* stale block from a dead hwsim */
+            fd = shm_open(DK_HW_SHM_NAME, O_RDWR | O_CREAT | O_EXCL, 0600);
+        }
+    } else fd = shm_open(DK_HW_SHM_NAME, O_RDWR, 0666);
     if (fd == -1) { perror("shm_open " DK_HW_SHM_NAME); return NULL; }
     if (create && ftruncate(fd, sizeof(dk_hw_t)) == -1) { perror("ftruncate"); close(fd); return NULL; }
     void *p = mmap(NULL, sizeof(dk_hw_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
@@ -141,12 +165,30 @@ dk_hw_t *dk_hw_map(int create)
     if (create) {
         memset(hw, 0, sizeof *hw);
         hw->version = DK_HW_VERSION;
-        __atomic_store_n(&hw->magic, DK_HW_MAGIC, __ATOMIC_RELEASE);
-    } else if (hw->magic != DK_HW_MAGIC || hw->version != DK_HW_VERSION) {
+    } else if (__atomic_load_n(&hw->magic, __ATOMIC_ACQUIRE) != DK_HW_MAGIC || hw->version != DK_HW_VERSION) {
         fprintf(stderr, "virtual hardware not initialised: start dropkit-hwsim first\n");
+        munmap(p, sizeof(dk_hw_t));
         return NULL;
     }
     return hw;
+}
+
+void dk_hw_publish(dk_hw_t *hw) { __atomic_store_n(&hw->magic, DK_HW_MAGIC, __ATOMIC_RELEASE); }
+
+uint64_t dk_mono_ms(void)
+{
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000ull + (uint64_t)ts.tv_nsec / 1000000ull;
+}
+
+void dk_lock_memory(void)
+{
+#ifdef __QNXNTO__
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) == -1)
+        fprintf(stderr, "warning: mlockall failed (%s): page faults possible\n", strerror(errno));
+#else
+    /* host: MCL_FUTURE under an unprivileged RLIMIT_MEMLOCK makes thread creation fail */
+#endif
 }
 
 void dk_busy_ns(uint64_t ns)

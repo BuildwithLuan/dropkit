@@ -47,7 +47,7 @@ int dk_selftest(char *msg, unsigned n, const char *hw_version, uint32_t hw_proto
     uint32_t crc = dk_drug_lib_crc();
     if (crc != DK_DRUG_LIB_CRC) { snprintf(msg, n, "drug library CRC 0x%08X != expected 0x%08X", crc, DK_DRUG_LIB_CRC); return 1; }
     if (hw_proto != DK_PROTO_VERSION) { snprintf(msg, n, "hardware protocol %u != %u", hw_proto, DK_PROTO_VERSION); return 2; }
-    if (!hw_version || strncmp(hw_version, DK_SW_VERSION, strlen(DK_SW_VERSION)) != 0) {
+    if (!hw_version || strcmp(hw_version, DK_SW_VERSION) != 0) {
         snprintf(msg, n, "hwsim version '%.15s' != controller %s", hw_version ? hw_version : "", DK_SW_VERSION); return 3;
     }
     snprintf(msg, n, "ok: sw %s, protocol %u, drug library %u entries CRC 0x%08X", DK_SW_VERSION, hw_proto, dk_drug_lib_n, crc);
@@ -64,20 +64,60 @@ const dk_drug_t *dk_drug_find(const char *name)
 int dk_drug_check_rate(const dk_drug_t *d, double r) { return !(r > 0 && r <= d->max_rate_ml_h); }
 int dk_drug_check_bolus(const dk_drug_t *d, double ml) { return !(ml > 0 && d->max_bolus_ml > 0 && ml <= d->max_bolus_ml); }
 
+static int is_stop(const char *b)
+{
+    while (*b == ' ' || *b == '\t') b++;
+    if (strncmp(b, "stop", 4)) return 0;
+    b += 4;
+    while (*b == ' ' || *b == '\t' || *b == '\r' || *b == '\n') b++;
+    return *b == 0;
+}
+
+/* find the body after "@seq ms " without validating; NULL if malformed */
+static char *raw_body(char *line)
+{
+    char *p = line + 1;
+    while (*p >= '0' && *p <= '9') p++;
+    while (*p == ' ') p++;
+    while (*p >= '0' && *p <= '9') p++;
+    while (*p == ' ') p++;
+    return p;
+}
+
 int dk_cmd_unwrap(dk_seq_t *s, char *line, uint64_t now_ms, char **body)
 {
     while (*line == ' ' || *line == '\t') line++;
+    int r = 0;
+    char *b = line;
     if (*line != '@') {
-        if (s->strict) return EACCES;
-        *body = line; return 0;
+        if (s->strict) r = EACCES;
+    } else {
+        r = dk_cmd_unwrap_env(s, line, now_ms, &b);
+        if (r) b = raw_body(line);
     }
-    char *end;
-    uint64_t seq = strtoull(line + 1, &end, 10);
-    if (end == line + 1) return EINVAL;
-    char *p = end;
+    if (r && is_stop(b)) { s->safe_accepted++; r = 0; }   /* stopping is always allowed */
+    if (!r) *body = b;
+    return r;
+}
+
+int dk_cmd_unwrap_env(dk_seq_t *s, char *line, uint64_t now_ms, char **body)
+{
+    /* "@<seq> <client_ms> <body>": both fields unsigned decimal, no sign, no overflow */
+    char *end, *p = line + 1;
+    if (*p < '0' || *p > '9') return EINVAL;
+    errno = 0;
+    uint64_t seq = strtoull(p, &end, 10);
+    if (errno || end == p || *end != ' ') return EINVAL;
+    p = end + 1;
+    while (*p == ' ') p++;
+    if (*p < '0' || *p > '9') return EINVAL;
     uint64_t ts = strtoull(p, &end, 10);
-    if (end == p) return EINVAL;
+    if (errno || end == p || (*end != ' ' && *end != 0)) return EINVAL;
+    /* a sequence number is consumed once the envelope is valid, even if the body is
+     * later refused (limit/state): a refused command cannot be replayed either */
     if (seq <= s->last_seq) { s->rejected_order++; return EALREADY; }
+    uint64_t base = s->last_seq > now_ms * 1000ull ? s->last_seq : now_ms * 1000ull;
+    if (seq > base && seq - base > DK_SEQ_AHEAD_MAX) { s->rejected_order++; return ERANGE; }
     int64_t age = (int64_t)now_ms - (int64_t)ts;
     if (age < -100 || age > (int64_t)s->max_age_ms) { s->rejected_stale++; return ETIMEDOUT; }
     s->last_seq = seq;

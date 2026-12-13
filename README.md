@@ -2,11 +2,12 @@
 
 **DropKit is an open reference design for the real-time core of a precision dosing machine:
 an infusion pump, a syringe driver, or the agent-delivery part of an anesthesia workstation.**
-It pushes an exact volume at an exact rate in 0.05 µL steps. It measures what really reaches
-the line with a fused encoder plus flow-sensor estimate. It stops the motor when the line is
-occluded, air gets in, the motor runs away, fluid free-flows, or the controller itself hangs.
-After an occlusion it backs the plunger off so the stored pressure does not reach the patient as
-a bolus when the line opens, and on uncontrolled flow it closes a line clamp. Rates and boluses
+It drives a (simulated) syringe in 0.05 µL steps and closes a loop on the delivered volume,
+estimated from the encoder and a flow sensor. It stops the motor when the line is occluded, air
+gets in, the motor runs away, fluid free-flows, the sensors stop updating, or the controller
+itself hangs. After an occlusion it backs the plunger off so that much less of the stored
+pressure reaches the line as a bolus when it opens, and on uncontrolled flow it closes a line
+clamp. Rates and boluses
 are checked against a drug-library entry, commands carry a sequence number and a timestamp, and
 a start-up self-test checks the library CRC and the hardware/software versions.
 
@@ -33,9 +34,11 @@ runmasks**, and **process isolation** for an independent **watchdog** and for th
 | Survive a **hung controller**. | Without an independent, higher-priority supervisor, a stuck loop leaves the motor running at its last command. |
 
 DropKit turns each row into a measurement. The scripted scenarios in `scripts/run_demo.sh`
-log the tick-interval jitter, deadline misses, delivered-volume error, and fault-to-safe-state
-latency. They also run the priority-inversion experiment with and without
-`PTHREAD_PRIO_INHERIT` on the same hardware.
+log the tick-interval jitter, late wake-ups, the time the control thread waited for the shared
+mutex, delivered-volume error, and fault-to-safe-state latency. They also run the
+priority-inversion experiment with and without `PTHREAD_PRIO_INHERIT`. So far DropKit has only
+been measured on an **emulated** QNX target (QEMU without KVM): the timing rows are therefore
+not yet demonstrated on real hardware (see Results).
 
 ## Architecture
 
@@ -50,7 +53,7 @@ flowchart LR
   subgraph D["dropkitd"]
     C["control thread<br/>SCHED_FIFO 63<br/>1 ms timer PULSE"]
     N["dropkit-ctl channel<br/>name_attach, validates<br/>seq / age / drug limits"]
-    G["logger thread<br/>prio 10, 1 Hz CSV"]
+    G["logger thread<br/>prio 10, 1 Hz CSV,<br/>prints console events"]
     C <-- "PI mutex" --> G
     N <-- "PI mutex" --> C
   end
@@ -71,38 +74,53 @@ flowchart LR
 - **`dropkitd`** is the controller. Its control thread is woken by a `timer_create()` timer that
   delivers a **pulse** to a private channel. The pulse carries the thread's priority, so
   `MsgReceivePulse()` runs the loop at exactly that priority. Each tick does the following:
-  1. reads encoder, flow, pressure and the bubble detector;
+  1. reads one consistent sensor sample (encoder, flow, pressure, bubble detector) through a
+     sequence lock, and notes whether the hardware published a fresh one;
   2. fuses the measurements (below);
   3. runs the safety supervisor;
   4. integrates the programmed volume and closes a PI loop on the volume error;
   5. writes the step rate and the relay state, and bumps the heartbeat.
+
+  The control thread never does console or file I/O: it formats events into a ring buffer that
+  the low-priority logger thread prints.
 - **`/dev/dropkit`** is a QNX resource manager. Any program, or the shell, controls the pump
   with plain `open/read/write`: `cat /dev/dropkit`, `dropkit-ctl start 10`.
-  Because these are QNX messages, the server thread runs at the client's priority.
+  The server thread receives at the client's priority (QNX message-driven priority) and then
+  drops to its own I/O priority, so a high-priority client cannot run commands above the
+  control loop.
   By default `dropkitd` serves it itself. With `dropkitd -X`, a separate **`dropkit-comm`**
   process owns `/dev/dropkit` and forwards each request to the controller's `dropkit-ctl`
   channel with `MsgSend`. All validation stays in the controller; the comm process only carries
   bytes, so killing it (scenario 27 does `kill -9`) leaves the control loop untouched.
-- **Commands** can be required (`-s`) to carry `@<sequence> <client monotonic ms>`: replayed,
-  out-of-order and stale (> 500 ms) commands are rejected, and `start`/`bolus` are checked
-  against the selected drug-library entry. `dropkit-ctl` adds the envelope.
+- **Commands** can be required (`-s`) to carry `@<sequence> <client CLOCK_MONOTONIC ms>`:
+  replayed, out-of-order, stale (> 500 ms old, or more than 100 ms ahead) commands, and
+  sequence numbers that jump more than an hour of microseconds ahead, are rejected. `start` and
+  `bolus` are checked against the selected drug-library entry. **`stop` is always accepted**,
+  whatever its envelope says: refusing the safe direction would be the wrong failure.
+  `dropkit-ctl` adds the envelope. Test commands (`fault`, `hang`, `loop`) are refused unless
+  `dropkitd` runs with `-F`.
 - **`dropkit-wd`** is a separate process at priority 70. It watches the controller's heartbeat.
-  If the heartbeat goes stale for more than 10 ms while the pump is armed, it opens the motor
-  relay. The relay stays latched open until an operator `reset`. A crashed, hung or
-  mis-scheduled controller cannot prevent the cut.
+  If the heartbeat goes stale for more than 10 ms while the motor relay is closed (infusing, or
+  backing off after an alarm), it sets its latch, opens the relay and closes the clamp. The
+  latch is written by the watchdog only and is obeyed by the (simulated) hardware whatever the
+  controller writes; it survives a controller restart (scenario 11b), and only the watchdog
+  releases it, after an operator `reset` and with a live controller. `dropkitd` refuses to
+  start without a live watchdog heartbeat (`-W` overrides for bench use). Limits: it is a
+  process on the same OS and CPUs, not a hardware watchdog, and the shared register block is
+  writable by every DropKit process (see Limitations).
 - **`dropkit-load`** generates competing load for timing and priority-inversion experiments.
 
 ### QNX techniques used and where
 
 | QNX feature | Where | Why it matters here |
 |---|---|---|
-| Periodic timer → **pulse** on a private channel | `src/app/dk_plat.c` `dk_timer_start()` / `dk_timer_wait()` | Deterministic 1 ms wake-up. The pulse priority sets the receiving thread's priority. |
-| `ClockCycles()` + `SYSPAGE_ENTRY(qtime)->cycles_per_sec` | `dk_plat.c` `dk_now_ns()` | Cycle-accurate timestamps for jitter and latency measurement. |
+| Periodic timer → **pulse** on a private channel | `src/app/dk_plat.c` `dk_timer_start()` / `dk_timer_wait()` | The 1 ms wake-up. The pulse priority sets the receiving thread's priority. Its jitter on real hardware is not yet measured (emulator only). |
+| `ClockCycles()` + `SYSPAGE_ENTRY(qtime)->cycles_per_sec` | `dk_plat.c` `dk_now_ns()` | Fine timestamps for jitter and latency. Command timestamps between processes use `CLOCK_MONOTONIC` instead (`dk_mono_ms()`). |
 | **Resource manager** (`resmgr_attach`, `iofunc_*`, `dispatch_*`) | `src/app/dropkitd.c` `run_resmgr()`, `io_read()`, `io_write()` | The device appears in the pathname space as `/dev/dropkit`. POSIX clients need no custom library. |
-| Message-passing **priority inheritance** | `/dev/dropkit` server thread | A high-priority client's `write()` is served at its priority. A low-priority UI does not drag the server down. |
-| `PTHREAD_PRIO_INHERIT` mutex | `dropkitd.c` `main()`, `-n` switches to `PTHREAD_PRIO_NONE` | Bounds the time the control loop can be blocked by the logger. Scenarios 05 and 06 show the difference. |
-| `SCHED_FIFO` priorities + `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` `dk_thread()`, `dk_set_prio()`, `dk_pin_cpu()` | A rate-monotonic priority plan: hwsim 80 > watchdog 70 > control 63 > load 30 > logger and IO 10. |
-| **Process isolation** + POSIX shared memory | `dropkit_wd.c`, `dk_plat.c` `dk_hw_map()` | The watchdog shares only the register block with the controller. A memory bug or hang in the controller cannot stop the watchdog. |
+| Message-passing **priority inheritance** | `/dev/dropkit` server thread, `dropkit-ctl` channel | The receive happens at the client's priority; the handler then drops to the I/O priority (`pthread_setschedprio`) so no client outranks the control loop. |
+| `PTHREAD_PRIO_INHERIT` mutex | `dropkitd.c` `main()`, `-n` switches to `PTHREAD_PRIO_NONE` | Meant to bound the time the control loop waits for the logger. Scenarios 05 and 06 measure that wait directly (`control.lock_wait_max_us`); on the emulator the comparison is not conclusive (Results). |
+| `SCHED_FIFO` priorities + `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` `dk_thread()`, `dk_set_prio()`, `dk_pin_cpu()` | A fixed-priority plan by criticality, not pure rate-monotonic: hwsim 80 (the "physics") > watchdog 70 (2 ms, but must preempt a runaway controller) > control 63 > load 30 > logger and I/O 10. The report records the priority and policy the control thread actually got, and whether pinning succeeded. No formal schedulability analysis. |
+| **Process isolation** + POSIX shared memory | `dropkit_wd.c`, `dk_plat.c` `dk_hw_map()` | The watchdog shares only the register block with the controller, so a hang or crash of the controller cannot stop it; the hardware model obeys the watchdog latch. A controller that deliberately wrote the block could still interfere (no per-writer protection). `mlockall()` keeps all three processes free of page faults. |
 | `name_attach` / `name_open` / `MsgSend` / `MsgReply`, `_PULSE_CODE_DISCONNECT` | `dropkitd.c` `msg_thread()`, `dropkit_comm.c` | The communication process is a separate address space. It can be killed and restarted (it reconnects with `name_open`) without touching the control loop. The receiving thread runs at the sender's priority. |
 
 ## Precision measurement: how DropKit knows how much it delivered
@@ -131,12 +149,14 @@ DropKit fuses the two signals:
    For low rates, run a short **calibration prime** at 20 mL/h first (`-G 20:30`); the gain is a
    property of the syringe, not of the rate, and is kept.
 4. **Volume loop.** The delivered volume estimate is encoder steps × nominal µL/step × `g_hat`.
-   A PI loop drives it onto the programmed volume integral, with the rate capped at +10 %.
+   A PI loop drives it onto the programmed volume integral. The correction is capped at
+   +10 % of the target rate plus 0.05 µL/s (0.18 mL/h), so a deficit can still be made up at
+   very low rates: at 1 mL/h the cap is +28 % of the rate, at 0.5 mL/h +46 %, at 10 mL/h +12 %.
 5. **Independent channel.** The raw flow-sensor volume is also integrated on its own. It is
    checked against the programme to catch faults the encoder cannot see, such as free flow.
 
-The report measures the result against the simulator's ground truth, which the controller never
-reads. It uses an **IEC 60601-2-24-style trumpet analysis**: the worst mean-flow error over
+The report measures the result against the simulator's ground truth. The control law
+(`dk_ctrl_tick`) never sees it; only the report code in `dropkitd` reads it. It uses an **IEC 60601-2-24-style trumpet analysis**: the worst mean-flow error over
 2/5/11/19/31-second observation windows. The standard uses minutes; seconds keep a demo run
 short.
 
@@ -144,18 +164,21 @@ short.
 
 | Hazard | Detection (every 1 ms tick) | Action |
 |---|---|---|
-| Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s | Forward drive stopped **in the same tick**, alarm latched. Then the plunger backs off by the volume stored in the line (pressure rise × the set's nominal compliance), so the line holds no pressure when it opens |
+| Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s. The early check needs > 2 µL of steps per second, so it acts only above about 7 mL/h; at 1 mL/h the independent flow channel (UNDER_INFUSION) caught a simulated occlusion after 24 s | Forward drive stopped **in the same tick**, alarm latched. Then the plunger backs off by the volume stored in the line (pressure rise × the set's nominal compliance), so much less is released when the line opens. The back-off is supervised by the watchdog and stops after 2 s even if the motor does not move |
 | Air in line | Air detector active ≥ 5 ms | Motor stopped, line clamp closed |
 | Over-infusion / runaway motor | Fused volume > programme + (2 % + 5 µL), or sensor volume > programme + 2× that | Motor stopped, line clamp closed (the motor alone cannot stop a siphon) |
 | Free flow | Flow sensor > 1.5 µL/s while the pump is not driving (after 3 s settle); auto-zero refuses a moving line. While the pump runs, the independent sensor-volume check catches it as OVER_INFUSION | Motor stopped, line clamp closed |
-| Under-infusion / no line | Sensor volume < 50 % of the programme after 30 s; or no pressure after 60 µL of fast start | Motor stopped |
+| Under-infusion / no line | Sensor volume < 50 % of the programme after 30 s; or no pressure after 60 µL of fast start, or after 10 s of fast start (motor not moving) | Motor stopped |
+| Sensors not updating | No fresh sensor sample from the hardware for 20 consecutive ticks | Motor stopped (SENSOR_STALE) |
 | Programming error | Rate above the drug's limit, bolus above its limit or for a no-bolus entry | Command rejected (`EPERM`); a bolus always runs at the entry's bolus rate (slow-push cap) |
-| Bad command | Replayed/out-of-order sequence number, timestamp > 500 ms old or in the future, no envelope in strict mode | Command rejected (`EALREADY`, `ETIMEDOUT`, `EACCES`) |
+| Bad command | Replayed/out-of-order sequence number, sequence jump > 1 h of µs, timestamp > 500 ms old or > 100 ms ahead, no envelope in strict mode, malformed numbers, over-long writes | Command rejected (`EALREADY`, `ERANGE`, `ETIMEDOUT`, `EACCES`, `EINVAL`, `E2BIG`); `stop` is the exception and is always accepted |
 | Corrupted library or mismatched parts | Start-up self-test: drug-library CRC against the release value, hardware protocol version, hwsim software version | `start` refused (`EIO`) |
-| Timing failure | 3 consecutive ticks later than 1.5 × period (`-T n`; `-T 0` disables it for emulated targets) | Same |
-| Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms (`-t us`) | Watchdog opens the relay and closes the clamp. The controller latches WATCHDOG when it resumes. |
+| Timing failure | 3 consecutive ticks later than 1.5 × period, or one single interval longer than 10 periods (`-T n`; `-T 0` disables both for emulated targets) | Motor stopped (TIMING) |
+| Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms (`-t us`) while the relay is closed | Watchdog latches, opens the relay and closes the clamp. The controller latches WATCHDOG when it resumes. `SIGTERM`/`SIGINT` to `dropkitd` also set the outputs safe before it exits |
 
-Alarms latch. `reset` is refused while the physical cause (the injected fault) is still present.
+Alarms latch. `reset` is refused while the controller's own sensors still show the hazard
+(air at the detector, flow with the pump off, pressure more than 50 mmHg above the zero). An
+occlusion that persists after the back-off is caught again on the next start.
 
 ## Results
 
@@ -271,24 +294,41 @@ partly:
 - **Hardware.** Motor, encoder, flow and pressure sensors, air detector and line clamp are a
   numerical model (`dk_plant.c`). Its parameters (1.5 % syringe error, 15 µL slack, 0.5 µL/mmHg
   compliance, 2 mmHg per µL/s line resistance, sensor noise) are plausible orders of magnitude,
-  not measurements of a real set.
-- **Timing.** The QNX runs are on QEMU without KVM. Jitter, deadline misses and the
-  priority-inheritance comparison there describe the emulator. Real-hardware timing is not
-  measured.
+  not measurements of a real set. The controller assumes the same compliance as the model, so
+  the back-off and gain results depend on knowing the set well (the "+30 % softer line" test
+  shows what happens when it is wrong). The clamp is ideal: it stops flow in the tick it closes.
+  The sensor zero only does a small random walk; a steady drift is not in the default model.
+  `test_core` shows its effect: a drift of 0.0001 µL/s per s moves the 10 mL/h error from
+  −0.38 % to −0.92 % over 300 s.
+- **Timing.** Every QNX run so far is on QEMU without KVM. Jitter, late intervals, lock waits
+  and the priority-inheritance comparison there describe the emulator. **Real-hardware timing is
+  not measured.** The "motor stop after detection" times (~1 ms) are one period of the simulated
+  hardware's 1 ms update, not an actuator or QNX latency.
 - **Drug library.** Three illustrative entries compiled into the binary. The CRC detects a
   corrupted table; it does not authenticate one. No library editor, versioning or soft limits.
 - **Commands.** The envelope stops replayed, reordered and stale commands from a client on the
-  same node (shared monotonic clock). There is no authentication or encryption, and no network
-  path.
+  same node (shared monotonic clock). There is no authentication or encryption, no check of the
+  sender's credentials, and no network path. Parsing happens in `dropkitd` (the comm process
+  only carries bytes), under the controller's lock, at I/O priority.
 - **Communication process.** `dropkit-comm` exists on QNX only; the host build uses an
-  in-process FIFO.
+  in-process FIFO. Its status reads share one buffer, so two clients reading at the same moment
+  can see a mixed snapshot.
 - **Free flow while infusing** is caught by the volume channel after about 3 s. A faster
   flow-versus-steps detector was not built: it falsely alarms when the line relaxes after a
   bolus unless the compliance is known well.
-- **Plunger back-off** uses the set's nominal compliance. A line 30 % softer than assumed still
-  releases 19 µL at 100 mL/h.
 - **Low rates** need the calibration prime; without it they carry the syringe error (≈ −1.5 %).
-- **Watchdog** is a separate process on the same CPU, not an independent hardware watchdog.
+  The early occlusion check is inactive below about 7 mL/h.
+- **Watchdog and shared memory.** The watchdog is a process on the same OS and CPUs, with a
+  simple heartbeat (no windowed or challenge-response check). All DropKit processes map the
+  register block read-write (mode 0600, one user); a per-writer split with a read-only mapping
+  for the controller's view of the watchdog is design-only.
+- **Supervisor independence.** The safety checks run in the same thread and on the same state
+  as the control law. A separate supervisor process or core is design-only.
+- **Not used yet:** QNX adaptive partitioning, `procmgr_ability()` privilege reduction (all
+  processes run as root), a restart supervisor (restarts in scenario 27 are scripted), structured
+  `devctl()` commands, and System Profiler traces.
+- **Platforms.** QNX: built and run on x86_64 (QEMU) only. `make qnx ARCH=aarch64le` for a
+  Raspberry Pi 4 is expected to work but is **not tested**. Host: tested on Linux.
 - **Process.** No IEC 62304 lifecycle, hazard analysis or verification against IEC 60601-2-24
   (trumpet windows here are seconds, not minutes).
 
@@ -297,8 +337,8 @@ partly:
 ### Requirements
 
 - **QNX SDP 8.0** (free non-commercial licence: [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere)), on a Linux or Windows host.
-- A QNX 8.0 target. Tested on **x86_64 under QEMU**, built with `mkqnximage`. A Raspberry Pi 4
-  with the QNX 8.0 image works with `ARCH=aarch64le`.
+- A QNX 8.0 target. Tested on **x86_64 under QEMU** (no KVM), built with `mkqnximage`.
+  `ARCH=aarch64le` (Raspberry Pi 4) should build but has not been tested.
 
 ### Build for QNX
 
@@ -306,39 +346,46 @@ partly:
 source ~/qnx800/qnxsdp-env.sh          # sets QNX_HOST / QNX_TARGET and puts qcc on PATH
 make qnx                               # → build/qnx-x86_64/{dropkitd,dropkit-hwsim,dropkit-wd,dropkit-load,
                                        #    dropkit-comm,dropkit-ctl,test_core}
-make qnx ARCH=aarch64le                # → Raspberry Pi 4 / ARM64 targets
+make qnx ARCH=aarch64le                # → ARM64 targets (untested)
 ```
 
 ### Run on the target
 
-Copy `build/qnx-x86_64/` and `scripts/` to the target, for example with `scp` into a QEMU
-image made by `mkqnximage --type=qemu --ssh-ident=none`. Then run as root:
+Get `build/qnx-x86_64/` and `scripts/` onto the target. With a working network, `scp` into a
+QEMU image made by `mkqnximage --type=qemu --ssh-ident=none` is simplest. In our image `sshd`
+crashed, so we @@TRANSFER@@ and ran everything from the serial console. Then, as root:
 
 ```sh
 ./dropkit-hwsim &          # virtual pump + sensors (owns /dropkit_hw)
-./dropkit-wd &             # independent watchdog
-./dropkitd -s -X &         # controller; strict commands; no /dev/dropkit of its own
+./dropkit-wd &             # independent watchdog (dropkitd refuses to start without it)
+./dropkitd -s -X -F &      # controller; strict commands; no /dev/dropkit of its own;
+                           #   -F accepts the test commands used below; add -T 0 on QEMU without KVM
 ./dropkit-comm &           # separate process that owns /dev/dropkit
 
 ./dropkit-ctl status                  # same as: cat /dev/dropkit
 ./dropkit-ctl drug slowpush_demo      # select a drug-library entry (pump idle)
 ./dropkit-ctl start 10 5              # 10 mL/h, stop after 5 mL (VTBI)
 ./dropkit-ctl bolus 0.5               # bolus at the entry's capped bolus rate
-./dropkit-ctl -a 5000 stop            # 5 s old → rejected (ETIMEDOUT)
-./dropkit-ctl -s 1 stop               # old sequence number → rejected (EALREADY)
+./dropkit-ctl -a 5000 bolus 0.1       # 5 s old → rejected (ETIMEDOUT)
+./dropkit-ctl -s 1 bolus 0.1          # old sequence number → rejected (EALREADY)
+./dropkit-ctl -a 5000 -s 2 stop       # stale and old, but stop is always accepted
+./dropkit-ctl start 10
 ./dropkit-ctl fault occlusion         # clamp the simulated line → OCCLUSION alarm, plunger backs off
 ./dropkit-ctl fault clear ; ./dropkit-ctl reset
+./dropkit-ctl start 10 ; sleep 5      # the watchdog only arms while the motor relay is closed
 ./dropkit-ctl hang 300                # freeze the control loop 300 ms → watchdog cuts the relay
+./dropkit-ctl reset ; ./dropkit-ctl status   # only the watchdog releases its latch
 ```
 
 Without `-s`, plain `echo "start 10" > /dev/dropkit` also works; without `-X`, `dropkitd` serves
 `/dev/dropkit` itself and `dropkit-comm` is not needed.
 
-Commands: `start <mL/h> [VTBI mL]`, `stop`, `reset`, `drug <name>`, `bolus <mL>`,
-`fault occlusion|air|freeflow|runaway|clear`, `hang <ms>`, `loop open|closed`.
-Useful `dropkitd` options: `-d drug`, `-s`, `-A ms`, `-X`, `-Z` (no fast start), `-B` (no
-plunger back-off), `-K` (no clamp), and for scripted runs `-t s -r mL/h -G mL/h:s -f fault@s
--C s -b mL@s -H ms@s`. `dropkitd -h` lists them all.
+Commands: `start <mL/h> [VTBI mL]`, `stop`, `reset`, `drug <name>`, `bolus <mL>`, and with
+`-F` only: `fault occlusion|air|freeflow|runaway|clear`, `hang <ms>`, `loop open|closed`.
+Useful `dropkitd` options: `-d drug`, `-s`, `-A ms`, `-X`, `-F`, `-W`, `-T n`, `-Z` (no fast
+start), `-B` (no plunger back-off), `-K` (no clamp), and for scripted runs `-t s -r mL/h
+-G mL/h:s -f fault@s -C s -b mL@s -H ms@s`. In a scripted run without `-X`, `/dev/dropkit` is
+served by its own thread. `dropkitd -h` lists them all.
 
 ### Reproduce all measurements
 
@@ -355,7 +402,7 @@ DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 sh scripts/run_demo.sh ./ ./results/em
 ### Host build (logic tests, no RTOS)
 
 ```sh
-make && make test       # Linux/macOS: builds the same sources with a POSIX timer fallback
+make && make test       # Linux (tested): builds the same sources with a POSIX timer fallback
 ```
 
 On a host, the processes also run, with `/tmp/dropkit.ctl` as a FIFO instead of the resource

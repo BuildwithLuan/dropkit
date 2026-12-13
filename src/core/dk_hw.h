@@ -18,7 +18,7 @@
 
 #define DK_HW_SHM_NAME   "/dropkit_hw"
 #define DK_HW_MAGIC      0x444B4857u /* 'DKHW' */
-#define DK_HW_VERSION    3u
+#define DK_HW_VERSION    4u
 
 /* Nominal mechanics: 50 mL syringe, lead screw + 1/16 microstepping. */
 #define DK_UL_PER_STEP_NOM  0.05     /* uL displaced per microstep (nominal) */
@@ -39,17 +39,23 @@ typedef struct {
     volatile uint32_t pump_enable;        /* motor power relay: 1 = on       */
     volatile int64_t  cmd_rate_msps;      /* commanded step rate, milli-steps/s (negative = retract) */
     volatile uint64_t ctrl_heartbeat;     /* incremented every control tick   */
-    volatile uint32_t wd_armed;           /* controller asks to be supervised */
+    volatile uint32_t wd_armed;           /* informational: controller expects supervision (the watchdog arms on pump_enable) */
     volatile uint32_t clamp_closed;       /* line clamp (controller or watchdog closes it) */
     volatile uint64_t alarm_ns;           /* controller: time the last alarm latched */
 
-    /* ---- written by watchdog ---- */
+    volatile uint32_t wd_reset_req;       /* operator reset: asks the watchdog to release its latch */
+
+    /* ---- written by watchdog (the only writer of wd_tripped) ---- */
+    volatile uint64_t wd_heartbeat;       /* watchdog alive (controller refuses to start without it) */
     volatile uint32_t wd_tripped;
     volatile uint64_t wd_trip_ns;         /* monotonic time of the trip      */
     volatile uint64_t wd_stale_ns;        /* heartbeat age when tripped      */
 
-    /* ---- written by hwsim (sensors) ---- */
-    volatile uint64_t hw_tick;
+    /* ---- written by hwsim (sensors) ----
+     * snap_seq is a sequence lock: odd while hwsim writes the sensor fields,
+     * even when they form one consistent sample. Readers retry on change. */
+    volatile uint32_t snap_seq;
+    volatile uint64_t hw_tick;            /* hwsim period counter (staleness check) */
     volatile int64_t  encoder_steps;      /* motor encoder (signed)           */
     volatile uint64_t fwd_stop_ns;        /* time forward motion last stopped (relay open or rate <= 0) */
     volatile int32_t  flow_nl_s;          /* flow sensor, nL/s (noisy)        */

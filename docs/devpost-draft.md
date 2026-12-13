@@ -40,26 +40,29 @@ DropKit drives a simulated syringe pump in 0.05 µL microsteps. A 1 ms control l
 - **Starts fast.** Drive slack (15 µL in the model) is taken up at 60 mL/h until the line
   pressurises. At 1 mL/h a plain start delivered nothing for almost a minute.
 - **Doses exactly.** A PI loop drives delivered volume onto the programmed volume integral,
-  with VTBI (volume to be infused) and a +10 % rate cap. Boluses run at the drug-library entry's
+  with VTBI (volume to be infused) and a rate cap of +10 % or +0.05 µL/s, whichever is larger (at 1 mL/h that is +18 %). Boluses run at the drug-library entry's
   capped bolus rate (slow push).
-- **Stops safely.** It detects downstream occlusion, using a step/flow mismatch before the
-  pressure limit, plus air-in-line, runaway motor, free flow, under-infusion and timing failure.
+- **Stops safely.** It detects downstream occlusion (a step/flow mismatch before the pressure limit at
+  ≥ 7 mL/h; below that the pressure limit or under-infusion), plus air-in-line, runaway motor,
+  free flow, under-infusion, frozen sensors and timing failure (repeated late ticks or one
+  gap > 10 periods).
   The forward drive stops in the same tick. After an occlusion the plunger backs off, so the line
   does not deliver its stored pressure as a bolus when it opens. On uncontrolled flow a line
   clamp closes.
 - **Refuses bad input.** Rates and boluses are checked against a drug-library entry
   (illustrative values). Commands carry a sequence number and a timestamp; replayed,
-  out-of-order and stale ones are rejected. A start-up self-test checks the library CRC and the
+  out-of-order and stale ones are rejected, except `stop`, which is always accepted. A start-up self-test checks the library CRC and the
   hardware/software versions.
 - **Survives its own failures.** An independent watchdog process at higher priority opens the
-  motor relay if the controller's heartbeat stops. The communication process is separate too:
+  motor relay if the controller's heartbeat stops. Its latch survives a controller restart:
+  `start` is refused until a sensor-checked `reset`. The communication process is separate too:
   `kill -9` it and the pump keeps running.
 
 Operators and UIs talk to it as a file: `cat /dev/dropkit`, `dropkit-ctl start 10 5`.
 
-Everything is measured on the QNX target, in 29 scripted scenarios, against the simulator's
+The scripted scenarios (30) run on the QNX target and are measured against the simulator's
 ground truth:
-- tick jitter and deadline misses, alone and under full CPU load;
+- tick interval deviation and late wake-ups, alone and under CPU load;
 - the priority-inversion experiment with and without priority inheritance;
 - dose error and IEC 60601-2-24-style trumpet windows, from 0.5 to 100 mL/h;
 - start-up time, occlusion release bolus, free-flow volume after the alarm, bolus accuracy;
@@ -81,7 +84,8 @@ ground truth:
 | Ran on QNX 8.0 x86_64 (QEMU) | `results/qnx800-qemu-tcg-run4/qnx-serial-run4.log` (`uname -a`, every scenario report) |
 
 The controller core (`src/core/`) is OS-free C, so the same code is unit-tested on a host
-(`make test`) and on the target (scenario 28 prints identical numbers). The QNX layer is
+(`make test`) and on the target (scenario 28). The dose numbers match; errno values differ
+between Linux and QNX. The QNX layer is
 deliberately thin and readable, so the repo doubles as a teaching example. The codelab walks
 through it step by step.
 
@@ -114,7 +118,7 @@ values are illustrative, not clinical.
 
 - **Sensor zero at low rates.** At 1 mL/h the flow signal (0.28 µL/s) is smaller than the
   per-sample noise, and a 2 s auto-zero leaves about 0.01 µL/s of offset. Learning the syringe
-  gain there gave ±1 % errors across seeds. We learn only at ≥ 10 mL/h and use a calibration
+  gain there gave errors of up to about 1 % across seeds. We learn only at ≥ 10 mL/h and use a calibration
   prime for lower rates, because the gain belongs to the syringe, not to the rate. The zero is
   also refused while the line is still draining.
 - **Line compliance.** A soft line stores fluid, so the sensor lags the motor. The gain
@@ -136,12 +140,13 @@ values are illustrative, not clinical.
 ## Accomplishments we're proud of
 
 - One repo that is a working demo, a measurement harness and a tutorial.
-- Every safety claim in the README is backed by a scenario that reproduces it.
+- Each measured number in the README names the scenario or unit test that produced it, and
+  the README lists what is design-only and what an emulator cannot show.
 
 ## What we learned
 
-The QNX message-passing model makes the "device as a file" interface almost free. It also gives
-priority propagation for nothing. Writing the priority plan first made the rest of the design
+The QNX message-passing model makes the "device as a file" interface almost free. It also propagates the client's priority to the server thread, so we
+drop it again after each receive. Writing the priority plan first made the rest of the design
 obvious.
 
 ## What's next

@@ -8,7 +8,7 @@
 typedef enum { DK_IDLE, DK_ZEROING, DK_RUNNING, DK_DONE, DK_ALARM } dk_state_t;
 typedef enum {
     DK_ALM_NONE, DK_ALM_OCCLUSION, DK_ALM_AIR, DK_ALM_OVER, DK_ALM_FREEFLOW,
-    DK_ALM_UNDER, DK_ALM_TIMING, DK_ALM_WATCHDOG
+    DK_ALM_UNDER, DK_ALM_TIMING, DK_ALM_WATCHDOG, DK_ALM_SENSOR
 } dk_alarm_t;
 
 typedef struct {               /* what the controller can sense in one tick */
@@ -19,6 +19,7 @@ typedef struct {               /* what the controller can sense in one tick */
     int      bubble;
     int      relay_on;         /* motor relay read-back (watchdog may cut it)*/
     int      late;             /* this tick missed its deadline              */
+    int      sensor_stale;     /* sensor sample did not refresh (hardware/sim stopped) */
 } dk_inputs_t;
 
 typedef struct {
@@ -32,6 +33,7 @@ typedef struct {
     double p_occl;             /* mmHg occlusion limit */
     double compliance_nom;     /* uL/mmHg, known for the loaded syringe/set (relief volume) */
     int    timing_alarm_n;     /* consecutive late ticks that trip TIMING (0 = off) */
+    double period_s;           /* nominal control period (1 ms); one interval > 10 periods also trips TIMING */
     /* state */
     dk_state_t state;
     dk_alarm_t alarm;
@@ -53,9 +55,12 @@ typedef struct {
     double   win_step, win_sens;
     double   fast_step, fast_sens;
     double   integ;
-    int      bubble_run, freeflow_run, late_run;
+    double   bubble_t, freeflow_t; /* s the condition has held (measured dt, not tick count) */
+    int      late_run, stale_run;
+    int      bolus_aborted;    /* a bolus was cut short by an alarm or a stop */
     double   bolus_left_ul, bolus_rate_ul_s, bolus_given_ul;
     double   relief_left_ul;
+    int      relief_timeout;   /* back-off did not complete in time (no encoder progress) */
     double   out_rate_ul_s;
     int64_t  out_msps;
     int      out_enable;
