@@ -41,7 +41,7 @@ static double accuracy(int closed, double rate, double secs, uint64_t seed)
         dk_ctrl_start(&s.c, 20.0, 0); sim_run(&s, 30.0, 0, -1); dk_ctrl_stop(&s.c); sim_run(&s, 3.0, 0, -1);
     }
     dk_ctrl_start(&s.c, rate, 0);
-    sim_run(&s, 0.5, 0, -1);                 /* zeroing */
+    sim_run(&s, 2.0, 0, -1);                 /* zeroing */
     double c0 = s.c.cmd_ul;
     sim_run(&s, 20.0, 0, -1);                /* settle: gain estimator converges */
     double t0 = s.p.delivered_ul, c1 = s.c.cmd_ul;

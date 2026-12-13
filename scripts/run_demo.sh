@@ -10,6 +10,9 @@ T=${3:-60}
 # Set 0 on emulated targets (QEMU without KVM) to exercise dosing and faults anyway;
 # scenario 00 always runs with the default to show the timing guard.
 TA=${DK_TIMING_ALARM:-3}
+# DK_WD_TIMEOUT_US: watchdog heartbeat timeout (default 10000 us). Emulators stall for tens of ms;
+# scenario 11 (controller hang) always uses the default.
+WDT=${DK_WD_TIMEOUT_US:-10000}
 mkdir -p "$O" || exit 1
 
 {
@@ -25,7 +28,7 @@ run() {  # run <name> <dropkitd args...>  - fresh virtual hardware + watchdog pe
   echo "== $n: dropkitd $*"
   "$B/dropkit-hwsim" > "$O/$n.hwsim.log" 2>&1 & HW=$!
   sleep 1
-  "$B/dropkit-wd"    > "$O/$n.wd.log"    2>&1 & WD=$!
+  "$B/dropkit-wd" -t "$WDT" > "$O/$n.wd.log" 2>&1 & WD=$!
   sleep 1
   "$B/dropkitd" -T "$TA" -L "$O/$n.csv" -R "$O/$n.report" "$@" > "$O/$n.out" 2>&1
   kill $WD $HW 2>/dev/null; wait $WD $HW 2>/dev/null
@@ -63,6 +66,7 @@ run 07_fault_occlusion -t 25 -r 10 -f occlusion@15
 run 08_fault_air       -t 25 -r 10 -f air@15
 run 09_fault_runaway   -t 25 -r 10 -f runaway@15
 run 10_fault_freeflow  -t 25 -r 10 -f freeflow@15
+WDT=10000
 run 11_watchdog_hang   -t 25 -r 10 -H 300@15
 
 {

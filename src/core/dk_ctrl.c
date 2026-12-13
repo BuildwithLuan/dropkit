@@ -4,7 +4,7 @@
 #include <math.h>
 #include <string.h>
 
-#define ZERO_TIME   0.5     /* s, auto-zero of the flow sensor before every start */
+#define ZERO_TIME   2.0     /* s, auto-zero of the flow sensor before every start */
 #define ZERO_MAX    0.3     /* uL/s, reject the zero if the line is not still     */
 #define ZERO_GIVEUP 5.0     /* s, then the pump-off flow is a free-flow alarm     */
 #define GAIN_TAU    20.0    /* s, window for syringe gain estimation               */
@@ -95,10 +95,10 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
 
     case DK_ZEROING:                       /* pump off, learn the sensor zero */
         c->out_msps = 0; c->out_enable = 0;
-        c->zero_sum += in->flow; c->zero_n++;
+        c->zero_sum += in->flow * dt; c->zero_n++;   /* time-weighted: robust to irregular ticks */
         c->zero_t += dt;
         if (c->zero_t >= ZERO_TIME) {
-            double m = c->zero_sum / (double)c->zero_n;
+            double m = c->zero_sum / c->zero_t;
             if (fabs(m) <= ZERO_MAX) {           /* line is still: accept the zero */
                 c->offset = m;
                 enter(c, DK_RUNNING);
