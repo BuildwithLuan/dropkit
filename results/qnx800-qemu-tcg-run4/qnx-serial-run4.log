@@ -1,0 +1,4127 @@
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+7EFCADB0+7EF0ADB0 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+---> Starting devb
+# ---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+Memory fault (core dumped) 
+---> Starting misc
+=== DROPKIT RUN4 START ===
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+== 00_timing_guard_default: dropkitd -t 20 -r 10
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 53422.8
+   timing.abs_dev_p999_us  <=3853
+   timing.deadline_misses  333 (interval > 1.5 x period)
+   startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   final.alarm             TIMING
+   alarm.motor_stop_after_detect_ms 0.80 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 01_closed_10mlh: dropkitd -t 60 -r 10
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 9054.6
+   timing.abs_dev_p999_us  <=1914
+   timing.deadline_misses  473 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.034
+   accuracy.steady_flow_error_pct +0.204  (seconds 5..58)
+   accuracy.block30s       min  +0.075 %  max  +0.075 %  (1 blocks)
+   final.alarm             NONE
+== 02_open_10mlh: dropkitd -t 60 -r 10 -o
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 16160.6
+   timing.abs_dev_p999_us  <=2675
+   timing.deadline_misses  1123 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -1.868
+   accuracy.steady_flow_error_pct -1.671  (seconds 5..58)
+   accuracy.block30s       min  -1.823 %  max  -1.823 %  (1 blocks)
+   final.alarm             NONE
+== 03_closed_100mlh: dropkitd -t 60 -r 100
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 6785.0
+   timing.abs_dev_p999_us  <=2262
+   timing.deadline_misses  1759 (interval > 1.5 x period)
+   startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.291
+   accuracy.steady_flow_error_pct -0.029  (seconds 5..58)
+   accuracy.block30s       min  -0.090 %  max  -0.090 %  (1 blocks)
+   final.alarm             NONE
+== 04_closed_10mlh_cpu_load: dropkitd -t 60 -r 10
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 37014.4
+   timing.abs_dev_p999_us  <=3295
+   timing.deadline_misses  2618 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +0.091
+   accuracy.steady_flow_error_pct +0.329  (seconds 5..58)
+   accuracy.block30s       min  -0.058 %  max  -0.058 %  (1 blocks)
+   final.alarm             NONE
+== 05_inversion_PI_on: dropkitd -t 30 -r 10 -c 0 -I 300
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 30089.2
+   timing.abs_dev_p999_us  <=3151
+   timing.deadline_misses  479 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.242
+   accuracy.steady_flow_error_pct +0.030  (seconds 5..28)
+   final.alarm             NONE
+== 06_inversion_PI_off: dropkitd -t 30 -r 10 -c 0 -I 300 -n
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 14473.9
+   timing.abs_dev_p999_us  <=2738
+   timing.deadline_misses  412 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.308
+   accuracy.steady_flow_error_pct +0.082  (seconds 5..28)
+   final.alarm             NONE
+== 07_fault_occlusion: dropkitd -t 25 -r 10 -f occlusion@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 4811.7
+   timing.abs_dev_p999_us  <=2268
+   timing.deadline_misses  541 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -17.819
+   accuracy.steady_flow_error_pct -11.296  (seconds 5..14)
+   final.alarm             OCCLUSION
+   alarm.detect_from_onset_ms 1342.17 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 08_fault_air: dropkitd -t 25 -r 10 -f air@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 9738.2
+   timing.abs_dev_p999_us  <=2665
+   timing.deadline_misses  822 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -9.468
+   accuracy.steady_flow_error_pct -1.675  (seconds 5..13)
+   final.alarm             AIR_IN_LINE
+   alarm.detect_from_onset_ms 5.09 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.87 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 09_fault_runaway: dropkitd -t 25 -r 10 -f runaway@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 157510.1
+   timing.abs_dev_p999_us  <=5001
+   timing.deadline_misses  751 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -8.240
+   accuracy.steady_flow_error_pct -1.855  (seconds 5..13)
+   final.alarm             OVER_INFUSION
+   alarm.detect_from_onset_ms 113.55 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 3.05 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 10_fault_freeflow: dropkitd -t 25 -r 10 -f freeflow@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 17177.4
+   timing.abs_dev_p999_us  <=2022
+   timing.deadline_misses  414 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +28.585
+   accuracy.steady_flow_error_pct +46.729  (seconds 5..16)
+   final.alarm             OVER_INFUSION
+   alarm.detect_from_onset_ms 3121.03 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 11_watchdog_hang: dropkitd -t 25 -r 10 -H 300@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 5680.1
+   timing.abs_dev_p999_us  <=2852
+   timing.deadline_misses  437 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -8.476
+   accuracy.steady_flow_error_pct -1.045  (seconds 5..13)
+   final.alarm             WATCHDOG
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+   watchdog.cut_after_ms   12.95
+== 12_startup_fast_1mlh: dropkitd -t 40 -r 1
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 5199.5
+   timing.abs_dev_p999_us  <=2241
+   timing.deadline_misses  731 (interval > 1.5 x period)
+   startup.steady_s        18 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -1.535
+   accuracy.steady_flow_error_pct -4.142  (seconds 5..38)
+   accuracy.block30s       min  -4.444 %  max  -4.444 %  (1 blocks)
+   final.alarm             NONE
+== 13_startup_nofast_1mlh: dropkitd -t 90 -r 1 -Z
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 7851.5
+   timing.abs_dev_p999_us  <=1866
+   timing.deadline_misses  999 (interval > 1.5 x period)
+   startup.steady_s        66 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -62.998
+   accuracy.steady_flow_error_pct -61.814  (seconds 5..88)
+   accuracy.block30s       min -100.000 %  max -69.856 %  (2 blocks)
+   final.alarm             NONE
+== 14_lowrate_0.5mlh: dropkitd -t 120 -r 0.5 -G 20:30
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 29749.6
+   timing.abs_dev_p999_us  <=2601
+   timing.deadline_misses  2719 (interval > 1.5 x period)
+   startup.steady_s        20 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +0.995
+   accuracy.steady_flow_error_pct -2.417  (seconds 5..116)
+   accuracy.block30s       min -10.912 %  max  +1.136 %  (3 blocks)
+   final.alarm             NONE
+== 15_lowrate_1mlh: dropkitd -t 120 -r 1 -G 20:30
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 15860.3
+   timing.abs_dev_p999_us  <=2574
+   timing.deadline_misses  2313 (interval > 1.5 x period)
+   startup.steady_s        16 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +0.759
+   accuracy.steady_flow_error_pct -0.115  (seconds 5..116)
+   accuracy.block30s       min  -1.684 %  max  +0.596 %  (3 blocks)
+   final.alarm             NONE
+== 16_lowrate_2mlh: dropkitd -t 120 -r 2 -G 20:30
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 18356.4
+   timing.abs_dev_p999_us  <=2516
+   timing.deadline_misses  2135 (interval > 1.5 x period)
+   startup.steady_s        14 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +0.406
+   accuracy.steady_flow_error_pct -0.038  (seconds 5..116)
+   accuracy.block30s       min  -0.652 %  max  +0.248 %  (3 blocks)
+   final.alarm             NONE
+== 17_lowrate_5mlh: dropkitd -t 120 -r 5 -G 20:30
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 27914.9
+   timing.abs_dev_p999_us  <=2381
+   timing.deadline_misses  2338 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +0.035
+   accuracy.steady_flow_error_pct -0.072  (seconds 5..116)
+   accuracy.block30s       min  -0.333 %  max  +0.044 %  (3 blocks)
+   final.alarm             NONE
+== 18_occl_100mlh_relief: dropkitd -t 40 -r 100 -f occlusion@15 -C 22
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 10552.2
+   timing.abs_dev_p999_us  <=2439
+   timing.deadline_misses  645 (interval > 1.5 x period)
+   startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -17.400
+   accuracy.steady_flow_error_pct -11.496  (seconds 5..14)
+   final.alarm             OCCLUSION
+   alarm.detect_from_onset_ms 1366.16 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 1.09 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.01 (alarm -> fault cleared)
+   release.bolus_ul        2.43 (fault cleared -> end of run, 20.0 s, pump stopped)
+== 19_occl_100mlh_norelief: dropkitd -t 40 -r 100 -f occlusion@15 -C 22 -B
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 331965.6
+   timing.abs_dev_p999_us  <=3745
+   timing.deadline_misses  931 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.224
+   accuracy.steady_flow_error_pct -9.450  (seconds 5..14)
+   final.alarm             OCCLUSION
+   alarm.detect_from_onset_ms 1368.32 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.19 (alarm -> fault cleared)
+   release.bolus_ul        65.81 (fault cleared -> end of run, 20.0 s, pump stopped)
+== 20_occl_10mlh_relief: dropkitd -t 40 -r 10 -f occlusion@15 -C 22
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 10798.6
+   timing.abs_dev_p999_us  <=2461
+   timing.deadline_misses  621 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -17.261
+   accuracy.steady_flow_error_pct -11.768  (seconds 5..14)
+   final.alarm             OCCLUSION
+   alarm.detect_from_onset_ms 1325.20 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.83 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> fault cleared)
+   release.bolus_ul        0.20 (fault cleared -> end of run, 20.0 s, pump stopped)
+== 21_occl_10mlh_norelief: dropkitd -t 40 -r 10 -f occlusion@15 -C 22 -B
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 6946.0
+   timing.abs_dev_p999_us  <=2121
+   timing.deadline_misses  565 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.265
+   accuracy.steady_flow_error_pct -12.304  (seconds 5..14)
+   final.alarm             OCCLUSION
+   alarm.detect_from_onset_ms 1335.01 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.02 (alarm -> fault cleared)
+   release.bolus_ul        6.55 (fault cleared -> end of run, 20.0 s, pump stopped)
+== 22_freeflow_clamp: dropkitd -t 40 -r 10 -f freeflow@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 22132.7
+   timing.abs_dev_p999_us  <=2476
+   timing.deadline_misses  482 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +28.283
+   accuracy.steady_flow_error_pct +46.599  (seconds 5..16)
+   final.alarm             OVER_INFUSION
+   alarm.detect_from_onset_ms 3125.23 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+== 23_freeflow_noclamp: dropkitd -t 40 -r 10 -f freeflow@15 -K
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 10400.3
+   timing.abs_dev_p999_us  <=2342
+   timing.deadline_misses  1087 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +320.434
+   accuracy.steady_flow_error_pct +46.808  (seconds 5..16)
+   final.alarm             OVER_INFUSION
+   alarm.detect_from_onset_ms 3048.13 (fault applied -> alarm latched)
+   alarm.motor_stop_after_detect_ms 0.77 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 122.28 (alarm -> end of run)
+== 24_bolus_generic_1ml: dropkitd -t 50 -r 10 -b 1@15
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 4909.6
+   timing.abs_dev_p999_us  <=1819
+   timing.deadline_misses  590 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   +0.085
+   bolus.requested_ml      1.000 at 200 mL/h (generic)
+   bolus.result            accepted
+   bolus.duration_s        18.00
+   bolus.delivered_above_basal_ul 1000.9 (+0.09 %)
+   bolus.effective_rate_ml_h 200.2
+   final.alarm             NONE
+== 25_bolus_slowpush_1ml: dropkitd -t 90 -r 10 -b 1@15 -d slowpush_demo
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 323900.6
+   timing.abs_dev_p999_us  <=2883
+   timing.deadline_misses  1229 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -12.626
+   bolus.requested_ml      1.000 at 60 mL/h (slowpush_demo)
+   bolus.result            accepted
+   bolus.duration_s        6.18
+   bolus.delivered_above_basal_ul 67.6 (-93.24 %)
+   bolus.effective_rate_ml_h 39.4
+   final.alarm             WATCHDOG
+   alarm.motor_stop_after_detect_ms -0.00 (alarm latched -> virtual motor forward drive off)
+   alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+   watchdog.cut_after_ms   291.41
+== 26_bolus_slowpush_2ml: dropkitd -t 25 -r 10 -b 2@10 -d slowpush_demo
+   selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+   timing.interval_dev_max_us 6348.4
+   timing.abs_dev_p999_us  <=2215
+   timing.deadline_misses  401 (interval > 1.5 x period)
+   startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+   dose.volume_error_pct   -0.264
+   accuracy.steady_flow_error_pct +0.074  (seconds 5..23)
+   bolus.requested_ml      2.000 at 60 mL/h (slowpush_demo)
+   bolus.result            Operation not permitted
+   final.alarm             NONE
+== 27_cmd_path
+   # status
+   state=RUNNING
+   drug=slowpush_demo
+   ticks=10044
+   selftest=ok
+   # valid bolus
+   '@1759843405 1759843 bolus 0.5' -> accepted
+   # stale (5 s old)
+   '@1759894422 1754894 stop' -> REJECTED: Connection timed out
+   # replay / out-of-order
+   '@1 1759947 stop' -> REJECTED: Operation already in progress
+   # no envelope
+   'stop' -> REJECTED: Permission denied
+   # over drug limit
+   '@1760062146 1760062 bolus 2' -> REJECTED: Operation not permitted
+   # drug change while running
+   '@1760140840 1760140 drug generic' -> REJECTED: Resource busy
+   # kill -9 dropkit-comm (pid 2564118) while infusing
+   # command with comm down
+   /dev/dropkit: No such file or directory
+   # after comm restart
+   state=RUNNING
+   alarm=NONE
+   ticks=14191
+   deadline_misses=407
+   comm_pid=2678806
+   # stop, then start above the drug limit, then valid start
+   '@1764583914 1764583 stop' -> accepted
+   '@1765684666 1765684 start 150' -> REJECTED: Operation not permitted
+   '@1765732950 1765732 start 10' -> accepted
+   final.state             IDLE
+   final.alarm             NONE
+   commands                ok 3, rejected stale 1, out-of-order 1, limit 2, state 1
+== 28_test_core
+   RESULT: all tests passed
+results in /tmp/res (summary.txt)
+=== DROPKIT RUN4 DONE rc=0 ===
+=== uname -a ===
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+=== /tmp/res/platform.txt ===
+date: Sun Dec 13 07:08:59 UTC 2026
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+CPU:X86_64 Release:8.0.0  FreeMem:1880MB/2047MB BootTime:Dec 13 07:08:52 UTC 2026
+Processes: 22, Threads: 130
+Processor1: 686 AMD 686 F6M6S3 1493MHz FPU 
+Processor2: 686 AMD 686 F6M6S3 1493MHz FPU 
+Processor3: 686 AMD 686 F6M6S3 1493MHz FPU 
+Processor4: 686 AMD 686 F6M6S3 1493MHz FPU 
+=== /tmp/res/summary.txt ===
+DropKit results - QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+### 00_timing_guard_default
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  3
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            21413
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 53422.8
+timing.abs_dev_mean_us  80.14
+timing.abs_dev_p99_us   <=892
+timing.abs_dev_p999_us  <=3853
+timing.deadline_misses  333 (interval > 1.5 x period)
+timing.exec_mean_us     5.63
+timing.exec_max_us      6257.1
+startup.zero_retries    0
+startup.prime_ul        5.90
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             TIMING
+alarm.at_run_s          0.356
+alarm.motor_stop_after_detect_ms 0.80 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 01_closed_10mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98383
+timing.period_us        1000.0
+timing.ticks            61659
+timing.interval_dev_min_us -995.9
+timing.interval_dev_max_us 9054.6
+timing.abs_dev_mean_us  49.01
+timing.abs_dev_p99_us   <=409
+timing.abs_dev_p999_us  <=1914
+timing.deadline_misses  473 (interval > 1.5 x period)
+timing.exec_mean_us     10.54
+timing.exec_max_us      5526.1
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.966 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.430
+dose.estimated_ul       158.429
+dose.delivered_truth_ul 158.376
+dose.volume_error_pct   -0.034
+accuracy.steady_flow_error_pct +0.204  (seconds 5..58)
+accuracy.trumpet_02s    min  -4.240 %  max  +0.638 %
+accuracy.trumpet_05s    min  -1.778 %  max  +0.562 %
+accuracy.trumpet_11s    min  -0.522 %  max  +0.532 %
+accuracy.trumpet_19s    min  -0.087 %  max  +0.484 %
+accuracy.trumpet_31s    min  +0.088 %  max  +0.425 %
+accuracy.block30s       min  +0.075 %  max  +0.075 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 02_open_10mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            60854
+timing.interval_dev_min_us -982.7
+timing.interval_dev_max_us 16160.6
+timing.abs_dev_mean_us  70.83
+timing.abs_dev_p99_us   <=937
+timing.abs_dev_p999_us  <=2675
+timing.deadline_misses  1123 (interval > 1.5 x period)
+timing.exec_mean_us     10.82
+timing.exec_max_us      5825.6
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.962 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.441
+dose.estimated_ul       158.413
+dose.delivered_truth_ul 155.481
+dose.volume_error_pct   -1.868
+accuracy.steady_flow_error_pct -1.671  (seconds 5..58)
+accuracy.trumpet_02s    min  -5.068 %  max  -1.396 %
+accuracy.trumpet_05s    min  -3.534 %  max  -1.418 %
+accuracy.trumpet_11s    min  -2.460 %  max  -1.435 %
+accuracy.trumpet_19s    min  -2.031 %  max  -1.445 %
+accuracy.trumpet_31s    min  -1.806 %  max  -1.454 %
+accuracy.block30s       min  -1.823 %  max  -1.823 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 03_closed_100mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98434
+timing.period_us        1000.0
+timing.ticks            60322
+timing.interval_dev_min_us -983.2
+timing.interval_dev_max_us 6785.0
+timing.abs_dev_mean_us  78.21
+timing.abs_dev_p99_us   <=1007
+timing.abs_dev_p999_us  <=2262
+timing.deadline_misses  1759 (interval > 1.5 x period)
+timing.exec_mean_us     10.76
+timing.exec_max_us      4900.1
+startup.zero_retries    0
+startup.prime_ul        16.25
+startup.line_live_s     0.977 (after motor start)
+startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      1583.973
+dose.estimated_ul       1583.975
+dose.delivered_truth_ul 1579.360
+dose.volume_error_pct   -0.291
+accuracy.steady_flow_error_pct -0.029  (seconds 5..58)
+accuracy.trumpet_02s    min  -1.544 %  max  +0.150 %
+accuracy.trumpet_05s    min  -0.759 %  max  +0.090 %
+accuracy.trumpet_11s    min  -0.337 %  max  +0.067 %
+accuracy.trumpet_19s    min  -0.169 %  max  +0.057 %
+accuracy.trumpet_31s    min  -0.083 %  max  +0.052 %
+accuracy.block30s       min  -0.090 %  max  -0.090 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 04_closed_10mlh_cpu_load
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97696
+timing.period_us        1000.0
+timing.ticks            58924
+timing.interval_dev_min_us -987.8
+timing.interval_dev_max_us 37014.4
+timing.abs_dev_mean_us  105.05
+timing.abs_dev_p99_us   <=1073
+timing.abs_dev_p999_us  <=3295
+timing.deadline_misses  2618 (interval > 1.5 x period)
+timing.exec_mean_us     9.77
+timing.exec_max_us      6366.3
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.967 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.428
+dose.estimated_ul       158.425
+dose.delivered_truth_ul 158.572
+dose.volume_error_pct   +0.091
+accuracy.steady_flow_error_pct +0.329  (seconds 5..58)
+accuracy.trumpet_02s    min  -5.140 %  max  +1.052 %
+accuracy.trumpet_05s    min  -2.930 %  max  +0.937 %
+accuracy.trumpet_11s    min  -1.285 %  max  +0.911 %
+accuracy.trumpet_19s    min  -0.477 %  max  +0.851 %
+accuracy.trumpet_31s    min  -0.029 %  max  +0.790 %
+accuracy.block30s       min  -0.058 %  max  -0.058 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 05_inversion_PI_on
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97938
+timing.period_us        1000.0
+timing.ticks            31496
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 30089.2
+timing.abs_dev_mean_us  70.74
+timing.abs_dev_p99_us   <=889
+timing.abs_dev_p999_us  <=3151
+timing.deadline_misses  479 (interval > 1.5 x period)
+timing.exec_mean_us     9.11
+timing.exec_max_us      6650.0
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.973 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      75.078
+dose.estimated_ul       75.054
+dose.delivered_truth_ul 74.896
+dose.volume_error_pct   -0.242
+accuracy.steady_flow_error_pct +0.030  (seconds 5..28)
+accuracy.trumpet_02s    min  -4.510 %  max  +0.998 %
+accuracy.trumpet_05s    min  -2.397 %  max  +0.872 %
+accuracy.trumpet_11s    min  -0.820 %  max  +0.807 %
+accuracy.trumpet_19s    min  -0.123 %  max  +0.645 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 06_inversion_PI_off
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98202
+timing.period_us        1000.0
+timing.ticks            31638
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 14473.9
+timing.abs_dev_mean_us  68.99
+timing.abs_dev_p99_us   <=797
+timing.abs_dev_p999_us  <=2738
+timing.deadline_misses  412 (interval > 1.5 x period)
+timing.exec_mean_us     8.43
+timing.exec_max_us      6479.9
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      75.083
+dose.estimated_ul       75.030
+dose.delivered_truth_ul 74.852
+dose.volume_error_pct   -0.308
+accuracy.steady_flow_error_pct +0.082  (seconds 5..28)
+accuracy.trumpet_02s    min  -4.096 %  max  +0.746 %
+accuracy.trumpet_05s    min  -1.670 %  max  +0.728 %
+accuracy.trumpet_11s    min  -0.411 %  max  +0.630 %
+accuracy.trumpet_19s    min  +0.000 %  max  +0.548 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 07_fault_occlusion
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96872
+timing.period_us        1000.0
+timing.ticks            26606
+timing.interval_dev_min_us -988.0
+timing.interval_dev_max_us 4811.7
+timing.abs_dev_mean_us  67.53
+timing.abs_dev_p99_us   <=963
+timing.abs_dev_p999_us  <=2268
+timing.deadline_misses  541 (interval > 1.5 x period)
+timing.exec_mean_us     8.57
+timing.exec_max_us      4538.9
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.963 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.169
+dose.estimated_ul       37.125
+dose.delivered_truth_ul 30.546
+dose.volume_error_pct   -17.819
+accuracy.steady_flow_error_pct -11.296  (seconds 5..14)
+accuracy.trumpet_02s    min -49.348 %  max  +1.232 %
+accuracy.trumpet_05s    min -19.043 %  max  +1.167 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.344
+alarm.detect_from_onset_ms 1342.17 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 6.4 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 08_fault_air
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98776
+timing.period_us        1000.0
+timing.ticks            26282
+timing.interval_dev_min_us -975.5
+timing.interval_dev_max_us 9738.2
+timing.abs_dev_mean_us  82.01
+timing.abs_dev_p99_us   <=1009
+timing.abs_dev_p999_us  <=2665
+timing.deadline_misses  822 (interval > 1.5 x period)
+timing.exec_mean_us     8.61
+timing.exec_max_us      4715.9
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.965 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.444
+dose.estimated_ul       33.382
+dose.delivered_truth_ul 30.278
+dose.volume_error_pct   -9.468
+accuracy.steady_flow_error_pct -1.675  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.816 %  max  -0.100 %
+accuracy.trumpet_05s    min  -2.598 %  max  -0.417 %
+final.state             ALARM
+final.alarm             AIR_IN_LINE
+alarm.at_run_s          13.005
+alarm.detect_from_onset_ms 5.09 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.87 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 09_fault_runaway
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90598
+timing.period_us        1000.0
+timing.ticks            25187
+timing.interval_dev_min_us -986.4
+timing.interval_dev_max_us 157510.1
+timing.abs_dev_mean_us  125.48
+timing.abs_dev_p99_us   <=1299
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  751 (interval > 1.5 x period)
+timing.exec_mean_us     8.87
+timing.exec_max_us      4815.3
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.965 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.734
+dose.estimated_ul       39.473
+dose.delivered_truth_ul 30.954
+dose.volume_error_pct   -8.240
+accuracy.steady_flow_error_pct -1.855  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.924 %  max  -0.100 %
+accuracy.trumpet_05s    min  -2.822 %  max  -0.554 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          13.118
+alarm.detect_from_onset_ms 113.55 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 3.05 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 10_fault_freeflow
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09964
+timing.period_us        1000.0
+timing.ticks            26739
+timing.interval_dev_min_us -995.2
+timing.interval_dev_max_us 17177.4
+timing.abs_dev_mean_us  62.38
+timing.abs_dev_p99_us   <=877
+timing.abs_dev_p999_us  <=2022
+timing.deadline_misses  414 (interval > 1.5 x period)
+timing.exec_mean_us     9.55
+timing.exec_max_us      6356.0
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.961 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.114
+dose.estimated_ul       42.065
+dose.delivered_truth_ul 54.152
+dose.volume_error_pct   +28.585
+accuracy.steady_flow_error_pct +46.729  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.384 %  max +175.724 %
+accuracy.trumpet_05s    min  -2.051 %  max +104.754 %
+accuracy.trumpet_11s    min +46.729 %  max +46.729 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.122
+alarm.detect_from_onset_ms 3121.03 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 11_watchdog_hang
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97975
+timing.period_us        1000.0
+timing.ticks            26350
+timing.interval_dev_min_us -996.0
+timing.interval_dev_max_us 5680.1
+timing.abs_dev_mean_us  67.63
+timing.abs_dev_p99_us   <=886
+timing.abs_dev_p999_us  <=2852
+timing.deadline_misses  437 (interval > 1.5 x period)
+timing.exec_mean_us     7.76
+timing.exec_max_us      5086.9
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.974 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.409
+dose.estimated_ul       33.327
+dose.delivered_truth_ul 30.577
+dose.volume_error_pct   -8.476
+accuracy.steady_flow_error_pct -1.045  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.456 %  max  +0.692 %
+accuracy.trumpet_05s    min  -2.015 %  max  +0.354 %
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          13.000
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+watchdog.cut_after_ms   12.95
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 12_startup_fast_1mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            41391
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 5199.5
+timing.abs_dev_mean_us  69.64
+timing.abs_dev_p99_us   <=937
+timing.abs_dev_p999_us  <=2241
+timing.deadline_misses  731 (interval > 1.5 x period)
+timing.exec_mean_us     10.47
+timing.exec_max_us      5882.5
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.973 (after motor start)
+startup.steady_s        18 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      10.286
+dose.estimated_ul       10.270
+dose.delivered_truth_ul 10.128
+dose.volume_error_pct   -1.535
+accuracy.steady_flow_error_pct -4.142  (seconds 5..38)
+accuracy.trumpet_02s    min -32.320 %  max  -0.460 %
+accuracy.trumpet_05s    min -20.512 %  max  -0.568 %
+accuracy.trumpet_11s    min -10.524 %  max  -0.771 %
+accuracy.trumpet_19s    min  -6.419 %  max  -0.905 %
+accuracy.trumpet_31s    min  -4.333 %  max  -2.324 %
+accuracy.block30s       min  -4.444 %  max  -4.444 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 13_startup_nofast_1mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=0 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            91122
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 7851.5
+timing.abs_dev_mean_us  53.19
+timing.abs_dev_p99_us   <=651
+timing.abs_dev_p999_us  <=1866
+timing.deadline_misses  999 (interval > 1.5 x period)
+timing.exec_mean_us     10.41
+timing.exec_max_us      7786.7
+startup.zero_retries    0
+startup.prime_ul        0.00
+startup.line_live_s     65.353 (after motor start)
+startup.steady_s        66 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      24.444
+dose.estimated_ul       24.450
+dose.delivered_truth_ul 9.045
+dose.volume_error_pct   -62.998
+accuracy.steady_flow_error_pct -61.814  (seconds 5..88)
+accuracy.trumpet_02s    min -100.000 %  max  -1.360 %
+accuracy.trumpet_05s    min -100.000 %  max  -1.432 %
+accuracy.trumpet_11s    min -100.000 %  max  -1.458 %
+accuracy.trumpet_19s    min -100.000 %  max  -1.493 %
+accuracy.trumpet_31s    min -100.000 %  max  -1.859 %
+accuracy.block30s       min -100.000 %  max -69.856 %  (2 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 14_lowrate_0.5mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98191
+timing.period_us        1000.0
+timing.ticks            153855
+timing.interval_dev_min_us -996.2
+timing.interval_dev_max_us 29749.6
+timing.abs_dev_mean_us  75.48
+timing.abs_dev_p99_us   <=929
+timing.abs_dev_p999_us  <=2601
+timing.deadline_misses  2719 (interval > 1.5 x period)
+timing.exec_mean_us     10.97
+timing.exec_max_us      5198.7
+startup.zero_retries    1
+startup.prime_ul        0.80
+startup.line_live_s     0.054 (after motor start)
+startup.steady_s        20 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          0.500
+dose.programmed_ul      16.104
+dose.estimated_ul       16.095
+dose.delivered_truth_ul 16.264
+dose.volume_error_pct   +0.995
+accuracy.steady_flow_error_pct -2.417  (seconds 5..116)
+accuracy.trumpet_02s    min -95.680 %  max  +2.960 %
+accuracy.trumpet_05s    min -69.184 %  max  +2.816 %
+accuracy.trumpet_11s    min -34.022 %  max  +2.698 %
+accuracy.trumpet_19s    min -18.564 %  max  +2.467 %
+accuracy.trumpet_31s    min -10.511 %  max  +2.124 %
+accuracy.block30s       min -10.912 %  max  +1.136 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 15_lowrate_1mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98152
+timing.period_us        1000.0
+timing.ticks            154401
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 15860.3
+timing.abs_dev_mean_us  74.20
+timing.abs_dev_p99_us   <=844
+timing.abs_dev_p999_us  <=2574
+timing.deadline_misses  2313 (interval > 1.5 x period)
+timing.exec_mean_us     10.67
+timing.exec_max_us      6119.8
+startup.zero_retries    1
+startup.prime_ul        0.90
+startup.line_live_s     0.057 (after motor start)
+startup.steady_s        16 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      32.207
+dose.estimated_ul       32.185
+dose.delivered_truth_ul 32.451
+dose.volume_error_pct   +0.759
+accuracy.steady_flow_error_pct -0.115  (seconds 5..116)
+accuracy.trumpet_02s    min -24.040 %  max  +1.160 %
+accuracy.trumpet_05s    min -14.032 %  max  +1.160 %
+accuracy.trumpet_11s    min  -6.269 %  max  +1.062 %
+accuracy.trumpet_19s    min  -3.179 %  max  +1.008 %
+accuracy.trumpet_31s    min  -1.592 %  max  +0.905 %
+accuracy.block30s       min  -1.684 %  max  +0.596 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 16_lowrate_2mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98362
+timing.period_us        1000.0
+timing.ticks            154532
+timing.interval_dev_min_us -996.1
+timing.interval_dev_max_us 18356.4
+timing.abs_dev_mean_us  67.37
+timing.abs_dev_p99_us   <=830
+timing.abs_dev_p999_us  <=2516
+timing.deadline_misses  2135 (interval > 1.5 x period)
+timing.exec_mean_us     11.60
+timing.exec_max_us      9380.2
+startup.zero_retries    1
+startup.prime_ul        0.95
+startup.line_live_s     0.060 (after motor start)
+startup.steady_s        14 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          2.000
+dose.programmed_ul      64.412
+dose.estimated_ul       64.386
+dose.delivered_truth_ul 64.673
+dose.volume_error_pct   +0.406
+accuracy.steady_flow_error_pct -0.038  (seconds 5..116)
+accuracy.trumpet_02s    min  -9.460 %  max  +0.620 %
+accuracy.trumpet_05s    min  -5.500 %  max  +0.512 %
+accuracy.trumpet_11s    min  -2.489 %  max  +0.489 %
+accuracy.trumpet_19s    min  -1.256 %  max  +0.421 %
+accuracy.trumpet_31s    min  -0.623 %  max  +0.376 %
+accuracy.block30s       min  -0.652 %  max  +0.248 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 17_lowrate_5mlh
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98496
+timing.period_us        1000.0
+timing.ticks            154422
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 27914.9
+timing.abs_dev_mean_us  68.25
+timing.abs_dev_p99_us   <=851
+timing.abs_dev_p999_us  <=2381
+timing.deadline_misses  2338 (interval > 1.5 x period)
+timing.exec_mean_us     10.65
+timing.exec_max_us      8266.8
+startup.zero_retries    1
+startup.prime_ul        0.95
+startup.line_live_s     0.059 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          5.000
+dose.programmed_ul      161.030
+dose.estimated_ul       161.024
+dose.delivered_truth_ul 161.087
+dose.volume_error_pct   +0.035
+accuracy.steady_flow_error_pct -0.072  (seconds 5..116)
+accuracy.trumpet_02s    min  -4.060 %  max  +0.188 %
+accuracy.trumpet_05s    min  -2.339 %  max  +0.138 %
+accuracy.trumpet_11s    min  -1.092 %  max  +0.139 %
+accuracy.trumpet_19s    min  -0.579 %  max  +0.122 %
+accuracy.trumpet_31s    min  -0.315 %  max  +0.103 %
+accuracy.block30s       min  -0.333 %  max  +0.044 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 18_occl_100mlh_relief
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97842
+timing.period_us        1000.0
+timing.ticks            41453
+timing.interval_dev_min_us -986.9
+timing.interval_dev_max_us 10552.2
+timing.abs_dev_mean_us  72.06
+timing.abs_dev_p99_us   <=888
+timing.abs_dev_p999_us  <=2439
+timing.deadline_misses  645 (interval > 1.5 x period)
+timing.exec_mean_us     8.15
+timing.exec_max_us      4450.3
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      372.084
+dose.estimated_ul       372.056
+dose.delivered_truth_ul 307.341
+dose.volume_error_pct   -17.400
+accuracy.steady_flow_error_pct -11.496  (seconds 5..14)
+accuracy.trumpet_02s    min -49.955 %  max  +0.008 %
+accuracy.trumpet_05s    min -20.004 %  max  -0.054 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.366
+alarm.detect_from_onset_ms 1366.16 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 1.09 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 64.4 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.01 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        2.43 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 19_occl_100mlh_norelief
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=0 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97936
+timing.period_us        1000.0
+timing.ticks            40437
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 331965.6
+timing.abs_dev_mean_us  91.88
+timing.abs_dev_p99_us   <=1004
+timing.abs_dev_p999_us  <=3745
+timing.deadline_misses  931 (interval > 1.5 x period)
+timing.exec_mean_us     9.04
+timing.exec_max_us      68303.4
+startup.zero_retries    0
+startup.prime_ul        16.30
+startup.line_live_s     1.040 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      366.277
+dose.estimated_ul       366.251
+dose.delivered_truth_ul 365.456
+dose.volume_error_pct   -0.224
+accuracy.steady_flow_error_pct -9.450  (seconds 5..14)
+accuracy.trumpet_02s    min -40.577 %  max  +0.053 %
+accuracy.trumpet_05s    min -16.260 %  max  -0.068 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.226
+alarm.detect_from_onset_ms 1368.32 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.19 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        65.81 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 20_occl_10mlh_relief
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96971
+timing.period_us        1000.0
+timing.ticks            41488
+timing.interval_dev_min_us -982.5
+timing.interval_dev_max_us 10798.6
+timing.abs_dev_mean_us  72.19
+timing.abs_dev_p99_us   <=851
+timing.abs_dev_p999_us  <=2461
+timing.deadline_misses  621 (interval > 1.5 x period)
+timing.exec_mean_us     7.88
+timing.exec_max_us      5127.8
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.967 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.108
+dose.estimated_ul       37.072
+dose.delivered_truth_ul 30.703
+dose.volume_error_pct   -17.261
+accuracy.steady_flow_error_pct -11.768  (seconds 5..14)
+accuracy.trumpet_02s    min -49.474 %  max  +0.818 %
+accuracy.trumpet_05s    min -19.396 %  max  +0.606 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.326
+alarm.detect_from_onset_ms 1325.20 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.83 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 6.3 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        0.20 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 21_occl_10mlh_norelief
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=0 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97297
+timing.period_us        1000.0
+timing.ticks            41547
+timing.interval_dev_min_us -994.9
+timing.interval_dev_max_us 6946.0
+timing.abs_dev_mean_us  66.43
+timing.abs_dev_p99_us   <=813
+timing.abs_dev_p999_us  <=2121
+timing.deadline_misses  565 (interval > 1.5 x period)
+timing.exec_mean_us     7.83
+timing.exec_max_us      7794.1
+startup.zero_retries    0
+startup.prime_ul        16.25
+startup.line_live_s     0.978 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.105
+dose.estimated_ul       37.066
+dose.delivered_truth_ul 37.007
+dose.volume_error_pct   -0.265
+accuracy.steady_flow_error_pct -12.304  (seconds 5..14)
+accuracy.trumpet_02s    min -49.600 %  max  +0.494 %
+accuracy.trumpet_05s    min -19.778 %  max  +0.030 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.336
+alarm.detect_from_onset_ms 1335.01 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.02 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        6.55 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 22_freeflow_clamp
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09963
+timing.period_us        1000.0
+timing.ticks            41550
+timing.interval_dev_min_us -993.5
+timing.interval_dev_max_us 22132.7
+timing.abs_dev_mean_us  53.99
+timing.abs_dev_p99_us   <=682
+timing.abs_dev_p999_us  <=2476
+timing.deadline_misses  482 (interval > 1.5 x period)
+timing.exec_mean_us     7.20
+timing.exec_max_us      4392.5
+startup.zero_retries    0
+startup.prime_ul        15.90
+startup.line_live_s     0.957 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.139
+dose.estimated_ul       42.105
+dose.delivered_truth_ul 54.057
+dose.volume_error_pct   +28.283
+accuracy.steady_flow_error_pct +46.599  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.528 %  max +175.292 %
+accuracy.trumpet_05s    min  -2.102 %  max +104.595 %
+accuracy.trumpet_11s    min +46.599 %  max +46.599 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.127
+alarm.detect_from_onset_ms 3125.23 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 23_freeflow_noclamp
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=0
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09893
+timing.period_us        1000.0
+timing.ticks            41019
+timing.interval_dev_min_us -987.7
+timing.interval_dev_max_us 10400.3
+timing.abs_dev_mean_us  80.31
+timing.abs_dev_p99_us   <=998
+timing.abs_dev_p999_us  <=2342
+timing.deadline_misses  1087 (interval > 1.5 x period)
+timing.exec_mean_us     8.54
+timing.exec_max_us      4397.5
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.975 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      41.872
+dose.estimated_ul       41.841
+dose.delivered_truth_ul 176.046
+dose.volume_error_pct   +320.434
+accuracy.steady_flow_error_pct +46.808  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.258 %  max +175.436 %
+accuracy.trumpet_05s    min  -1.785 %  max +104.660 %
+accuracy.trumpet_11s    min +46.808 %  max +46.808 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.049
+alarm.detect_from_onset_ms 3048.13 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.77 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 122.28 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 24_bolus_generic_1ml
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97801
+timing.period_us        1000.0
+timing.ticks            51591
+timing.interval_dev_min_us -992.3
+timing.interval_dev_max_us 4909.6
+timing.abs_dev_mean_us  57.39
+timing.abs_dev_p99_us   <=676
+timing.abs_dev_p999_us  <=1819
+timing.deadline_misses  590 (interval > 1.5 x period)
+timing.exec_mean_us     11.50
+timing.exec_max_us      3877.9
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      1130.636
+dose.estimated_ul       1130.641
+dose.delivered_truth_ul 1131.601
+dose.volume_error_pct   +0.085
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 200 mL/h (generic)
+bolus.result            accepted
+bolus.duration_s        18.00
+bolus.delivered_above_basal_ul 1000.9 (+0.09 %)
+bolus.effective_rate_ml_h 200.2
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 25_bolus_slowpush_1ml
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97786
+timing.period_us        1000.0
+timing.ticks            90181
+timing.interval_dev_min_us -996.7
+timing.interval_dev_max_us 323900.6
+timing.abs_dev_mean_us  76.63
+timing.abs_dev_p99_us   <=887
+timing.abs_dev_p999_us  <=2883
+timing.deadline_misses  1229 (interval > 1.5 x period)
+timing.exec_mean_us     10.84
+timing.exec_max_us      324874.6
+startup.zero_retries    0
+startup.prime_ul        16.10
+startup.line_live_s     0.969 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      147.903
+dose.estimated_ul       147.861
+dose.delivered_truth_ul 129.228
+dose.volume_error_pct   -12.626
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 60 mL/h (slowpush_demo)
+bolus.result            accepted
+bolus.duration_s        6.18
+bolus.delivered_above_basal_ul 67.6 (-93.24 %)
+bolus.effective_rate_ml_h 39.4
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          18.888
+alarm.motor_stop_after_detect_ms -0.00 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+watchdog.cut_after_ms   291.41
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+
+### 26_bolus_slowpush_2ml
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97925
+timing.period_us        1000.0
+timing.ticks            26760
+timing.interval_dev_min_us -994.7
+timing.interval_dev_max_us 6348.4
+timing.abs_dev_mean_us  76.40
+timing.abs_dev_p99_us   <=855
+timing.abs_dev_p999_us  <=2215
+timing.deadline_misses  401 (interval > 1.5 x period)
+timing.exec_mean_us     12.81
+timing.exec_max_us      4824.4
+startup.zero_retries    0
+startup.prime_ul        16.30
+startup.line_live_s     0.979 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      61.172
+dose.estimated_ul       61.113
+dose.delivered_truth_ul 61.011
+dose.volume_error_pct   -0.264
+accuracy.steady_flow_error_pct +0.074  (seconds 5..23)
+accuracy.trumpet_02s    min  -4.348 %  max  +0.980 %
+accuracy.trumpet_05s    min  -1.806 %  max  +0.937 %
+accuracy.trumpet_11s    min  -0.417 %  max  +0.836 %
+bolus.requested_ml      2.000 at 60 mL/h (slowpush_demo)
+bolus.result            Operation not permitted
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 1, state 0
+
+### 27_cmd_path
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96360
+timing.period_us        1000.0
+timing.ticks            46194
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 38204.5
+timing.abs_dev_mean_us  69.79
+timing.abs_dev_p99_us   <=819
+timing.abs_dev_p999_us  <=2739
+timing.deadline_misses  632 (interval > 1.5 x period)
+timing.exec_mean_us     10.42
+timing.exec_max_us      5884.3
+startup.zero_retries    2
+startup.prime_ul        0.75
+startup.line_live_s     0.048 (after motor start)
+startup.steady_s        11 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      63.769
+dose.estimated_ul       63.709
+dose.delivered_truth_ul 70.443
+dose.volume_error_pct   +10.465
+accuracy.steady_flow_error_pct +1.862  (seconds 5..23)
+accuracy.trumpet_02s    min  -0.532 %  max  +2.312 %
+accuracy.trumpet_05s    min  +0.865 %  max  +2.305 %
+accuracy.trumpet_11s    min  +1.602 %  max  +2.260 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 3, rejected stale 1, out-of-order 1, limit 2, state 1
+=== /tmp/res/27_cmd_path.ctl.txt ===
+# status
+state=RUNNING
+drug=slowpush_demo
+ticks=10044
+selftest=ok
+# valid bolus
+'@1759843405 1759843 bolus 0.5' -> accepted
+# stale (5 s old)
+'@1759894422 1754894 stop' -> REJECTED: Connection timed out
+# replay / out-of-order
+'@1 1759947 stop' -> REJECTED: Operation already in progress
+# no envelope
+'stop' -> REJECTED: Permission denied
+# over drug limit
+'@1760062146 1760062 bolus 2' -> REJECTED: Operation not permitted
+# drug change while running
+'@1760140840 1760140 drug generic' -> REJECTED: Resource busy
+# kill -9 dropkit-comm (pid 2564118) while infusing
+# command with comm down
+/dev/dropkit: No such file or directory
+# after comm restart
+state=RUNNING
+alarm=NONE
+ticks=14191
+deadline_misses=407
+comm_pid=2678806
+# stop, then start above the drug limit, then valid start
+'@1764583914 1764583 stop' -> accepted
+'@1765684666 1765684 start 150' -> REJECTED: Operation not permitted
+'@1765732950 1765732 start 10' -> accepted
+=== /tmp/res/28_test_core.txt ===
+DropKit core tests (simulated pump - not a medical device)
+[selftest] ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+  corrupted table CRC 0x89D4401A vs release 0xA258C16A -> rejected
+[commands] sequence number + age envelope, drug limits
+  valid=0 replay=237 out-of-order=237 stale=260 future=260 plain=13 next-valid=0  (0=accepted)
+  counters: rejected_order=2 rejected_stale=2
+  drug generic        max  200.0 mL/h, bolus <= 2.0 mL at 200 mL/h
+  drug slowpush_demo  max  100.0 mL/h, bolus <= 1.0 mL at 60 mL/h
+  drug nobolus_demo   max   10.0 mL/h, bolus <= 0.0 mL at 0 mL/h
+[accuracy] volume error over 300 s after 20 s settling; worst 30 s window
+  rate mL/h   open loop   closed loop   closed+cal   30s-window (closed+cal)
+      0.5     -1.262 %     -1.262 %      -0.112 %     -0.37 ..   +1.25 %
+      1.0     -1.434 %     -1.434 %      -0.131 %     -0.20 ..   +0.30 %
+      2.0     -1.463 %     -1.463 %      +0.088 %     +0.05 ..   +0.30 %
+      5.0     -1.491 %     -1.491 %      +0.013 %     -0.00 ..   +0.10 %
+     10.0     -1.495 %     +0.023 %      +0.298 %     +0.23 ..   +0.39 %
+    100.0     -1.499 %     -0.030 %      +0.067 %     +0.06 ..   +0.07 %
+[spread] closed loop, no calibration, 10 seeds x 300 s: the 2 s sensor zero sets the limit
+    10.0 mL/h  mean +0.041 %  sd 0.210 %  worst |error| 0.389 %
+   100.0 mL/h  mean +0.001 %  sd 0.021 %  worst |error| 0.036 %
+[startup] motor start -> 10 s mean flow within +/-5 % (zeroing 2 s not included); slack 15 uL
+     1.0 mL/h fast_start=1  first 0.5 uL at    2 s  steady at   18 s  60 s dose: programmed  16.40 uL delivered  16.06 uL (-2.04 %)  RUNNING
+     1.0 mL/h fast_start=0  first 0.5 uL at   58 s  steady at   66 s  60 s dose: programmed  16.67 uL delivered   1.39 uL (-91.67 %)  RUNNING
+    10.0 mL/h fast_start=1  first 0.5 uL at    2 s  steady at   13 s  60 s dose: programmed 163.99 uL delivered 163.93 uL (-0.04 %)  RUNNING
+    10.0 mL/h fast_start=0  first 0.5 uL at    7 s  steady at   17 s  60 s dose: programmed 166.66 uL delivered 151.33 uL (-9.20 %)  RUNNING
+   100.0 mL/h fast_start=1  first 0.5 uL at    2 s  steady at   12 s  60 s dose: programmed 1639.92 uL delivered 1636.20 uL (-0.23 %)  RUNNING
+   100.0 mL/h fast_start=0  first 0.5 uL at    1 s  steady at   12 s  60 s dose: programmed 1666.64 uL delivered 1648.27 uL (-1.10 %)  RUNNING
+[occlusion] onset -> detection; bolus released when the occlusion clears 5 s after the alarm
+     10 mL/h relief=1  OCCLUSION after  1.347 s (13 mmHg, 6.6 uL stored)  stored at clear    0.2 uL  bolus on release    0.2 uL
+     10 mL/h relief=1 (line +30% compliance)  OCCLUSION after  1.349 s (11 mmHg, 7.5 uL stored)  stored at clear    1.9 uL  bolus on release    1.9 uL
+     10 mL/h relief=0  OCCLUSION after  1.347 s (13 mmHg, 6.6 uL stored)  stored at clear    6.6 uL  bolus on release    6.6 uL
+    100 mL/h relief=1  OCCLUSION after  1.370 s (132 mmHg, 65.9 uL stored)  stored at clear    2.3 uL  bolus on release    2.3 uL
+    100 mL/h relief=1 (line +30% compliance)  OCCLUSION after  1.362 s (115 mmHg, 74.5 uL stored)  stored at clear   19.0 uL  bolus on release   19.0 uL
+    100 mL/h relief=0  OCCLUSION after  1.370 s (132 mmHg, 65.9 uL stored)  stored at clear   65.8 uL  bolus on release   65.8 uL
+[free flow] siphon (5 uL/s) starts at 32 s while infusing 10 mL/h
+  clamp_on_alarm=1  OVER_INFUSION  after 3.383 s  onset->alarm 25.8 uL  in 20 s after the alarm 0.0 uL
+  clamp_on_alarm=0  OVER_INFUSION  after 3.383 s  onset->alarm 25.8 uL  in 20 s after the alarm 102.5 uL
+  pump idle: FREE_FLOW      after 0.200 s, clamp closed
+[bolus] 10 mL/h basal; bolus at 30 s at the drug's capped bolus rate
+  generic        1.00 mL at 200 mL/h: accepted=yes  duration 18.0 s  delivered above basal 997.0 uL (-0.30 %)  effective 199.3 mL/h  state RUNNING
+  slowpush_demo  1.00 mL at 60 mL/h: accepted=yes  duration 60.0 s  delivered above basal 1002.6 uL (+0.26 %)  effective 60.1 mL/h  state RUNNING
+  slowpush_demo 2.0 mL -> REJECTED (limit 1.0 mL), nobolus_demo 0.1 mL -> REJECTED (no bolus), generic start 300 mL/h -> REJECTED (limit 200 mL/h)
+[safety] fault injected at 30 s, 10 mL/h
+  occlusion  -> OCCLUSION      after 1.368 s, motor off
+  air        -> AIR_IN_LINE    after 0.004 s, motor off
+  runaway    -> OVER_INFUSION  after 0.131 s, motor off
+[vtbi] 1.000 mL at 100 mL/h -> state DONE, delivered 998.56 uL (-0.14 %)
+RESULT: all tests passed
+=== /tmp/res/00_timing_guard_default.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  3
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            21413
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 53422.8
+timing.abs_dev_mean_us  80.14
+timing.abs_dev_p99_us   <=892
+timing.abs_dev_p999_us  <=3853
+timing.deadline_misses  333 (interval > 1.5 x period)
+timing.exec_mean_us     5.63
+timing.exec_max_us      6257.1
+startup.zero_retries    0
+startup.prime_ul        5.90
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             TIMING
+alarm.at_run_s          0.356
+alarm.motor_stop_after_detect_ms 0.80 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/01_closed_10mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98383
+timing.period_us        1000.0
+timing.ticks            61659
+timing.interval_dev_min_us -995.9
+timing.interval_dev_max_us 9054.6
+timing.abs_dev_mean_us  49.01
+timing.abs_dev_p99_us   <=409
+timing.abs_dev_p999_us  <=1914
+timing.deadline_misses  473 (interval > 1.5 x period)
+timing.exec_mean_us     10.54
+timing.exec_max_us      5526.1
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.966 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.430
+dose.estimated_ul       158.429
+dose.delivered_truth_ul 158.376
+dose.volume_error_pct   -0.034
+accuracy.steady_flow_error_pct +0.204  (seconds 5..58)
+accuracy.trumpet_02s    min  -4.240 %  max  +0.638 %
+accuracy.trumpet_05s    min  -1.778 %  max  +0.562 %
+accuracy.trumpet_11s    min  -0.522 %  max  +0.532 %
+accuracy.trumpet_19s    min  -0.087 %  max  +0.484 %
+accuracy.trumpet_31s    min  +0.088 %  max  +0.425 %
+accuracy.block30s       min  +0.075 %  max  +0.075 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/02_open_10mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    open (encoder only)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            60854
+timing.interval_dev_min_us -982.7
+timing.interval_dev_max_us 16160.6
+timing.abs_dev_mean_us  70.83
+timing.abs_dev_p99_us   <=937
+timing.abs_dev_p999_us  <=2675
+timing.deadline_misses  1123 (interval > 1.5 x period)
+timing.exec_mean_us     10.82
+timing.exec_max_us      5825.6
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.962 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.441
+dose.estimated_ul       158.413
+dose.delivered_truth_ul 155.481
+dose.volume_error_pct   -1.868
+accuracy.steady_flow_error_pct -1.671  (seconds 5..58)
+accuracy.trumpet_02s    min  -5.068 %  max  -1.396 %
+accuracy.trumpet_05s    min  -3.534 %  max  -1.418 %
+accuracy.trumpet_11s    min  -2.460 %  max  -1.435 %
+accuracy.trumpet_19s    min  -2.031 %  max  -1.445 %
+accuracy.trumpet_31s    min  -1.806 %  max  -1.454 %
+accuracy.block30s       min  -1.823 %  max  -1.823 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/03_closed_100mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98434
+timing.period_us        1000.0
+timing.ticks            60322
+timing.interval_dev_min_us -983.2
+timing.interval_dev_max_us 6785.0
+timing.abs_dev_mean_us  78.21
+timing.abs_dev_p99_us   <=1007
+timing.abs_dev_p999_us  <=2262
+timing.deadline_misses  1759 (interval > 1.5 x period)
+timing.exec_mean_us     10.76
+timing.exec_max_us      4900.1
+startup.zero_retries    0
+startup.prime_ul        16.25
+startup.line_live_s     0.977 (after motor start)
+startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      1583.973
+dose.estimated_ul       1583.975
+dose.delivered_truth_ul 1579.360
+dose.volume_error_pct   -0.291
+accuracy.steady_flow_error_pct -0.029  (seconds 5..58)
+accuracy.trumpet_02s    min  -1.544 %  max  +0.150 %
+accuracy.trumpet_05s    min  -0.759 %  max  +0.090 %
+accuracy.trumpet_11s    min  -0.337 %  max  +0.067 %
+accuracy.trumpet_19s    min  -0.169 %  max  +0.057 %
+accuracy.trumpet_31s    min  -0.083 %  max  +0.052 %
+accuracy.block30s       min  -0.090 %  max  -0.090 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/04_closed_10mlh_cpu_load.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97696
+timing.period_us        1000.0
+timing.ticks            58924
+timing.interval_dev_min_us -987.8
+timing.interval_dev_max_us 37014.4
+timing.abs_dev_mean_us  105.05
+timing.abs_dev_p99_us   <=1073
+timing.abs_dev_p999_us  <=3295
+timing.deadline_misses  2618 (interval > 1.5 x period)
+timing.exec_mean_us     9.77
+timing.exec_max_us      6366.3
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.967 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.428
+dose.estimated_ul       158.425
+dose.delivered_truth_ul 158.572
+dose.volume_error_pct   +0.091
+accuracy.steady_flow_error_pct +0.329  (seconds 5..58)
+accuracy.trumpet_02s    min  -5.140 %  max  +1.052 %
+accuracy.trumpet_05s    min  -2.930 %  max  +0.937 %
+accuracy.trumpet_11s    min  -1.285 %  max  +0.911 %
+accuracy.trumpet_19s    min  -0.477 %  max  +0.851 %
+accuracy.trumpet_31s    min  -0.029 %  max  +0.790 %
+accuracy.block30s       min  -0.058 %  max  -0.058 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/05_inversion_PI_on.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97938
+timing.period_us        1000.0
+timing.ticks            31496
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 30089.2
+timing.abs_dev_mean_us  70.74
+timing.abs_dev_p99_us   <=889
+timing.abs_dev_p999_us  <=3151
+timing.deadline_misses  479 (interval > 1.5 x period)
+timing.exec_mean_us     9.11
+timing.exec_max_us      6650.0
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.973 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      75.078
+dose.estimated_ul       75.054
+dose.delivered_truth_ul 74.896
+dose.volume_error_pct   -0.242
+accuracy.steady_flow_error_pct +0.030  (seconds 5..28)
+accuracy.trumpet_02s    min  -4.510 %  max  +0.998 %
+accuracy.trumpet_05s    min  -2.397 %  max  +0.872 %
+accuracy.trumpet_11s    min  -0.820 %  max  +0.807 %
+accuracy.trumpet_19s    min  -0.123 %  max  +0.645 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/06_inversion_PI_off.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98202
+timing.period_us        1000.0
+timing.ticks            31638
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 14473.9
+timing.abs_dev_mean_us  68.99
+timing.abs_dev_p99_us   <=797
+timing.abs_dev_p999_us  <=2738
+timing.deadline_misses  412 (interval > 1.5 x period)
+timing.exec_mean_us     8.43
+timing.exec_max_us      6479.9
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      75.083
+dose.estimated_ul       75.030
+dose.delivered_truth_ul 74.852
+dose.volume_error_pct   -0.308
+accuracy.steady_flow_error_pct +0.082  (seconds 5..28)
+accuracy.trumpet_02s    min  -4.096 %  max  +0.746 %
+accuracy.trumpet_05s    min  -1.670 %  max  +0.728 %
+accuracy.trumpet_11s    min  -0.411 %  max  +0.630 %
+accuracy.trumpet_19s    min  +0.000 %  max  +0.548 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/07_fault_occlusion.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96872
+timing.period_us        1000.0
+timing.ticks            26606
+timing.interval_dev_min_us -988.0
+timing.interval_dev_max_us 4811.7
+timing.abs_dev_mean_us  67.53
+timing.abs_dev_p99_us   <=963
+timing.abs_dev_p999_us  <=2268
+timing.deadline_misses  541 (interval > 1.5 x period)
+timing.exec_mean_us     8.57
+timing.exec_max_us      4538.9
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.963 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.169
+dose.estimated_ul       37.125
+dose.delivered_truth_ul 30.546
+dose.volume_error_pct   -17.819
+accuracy.steady_flow_error_pct -11.296  (seconds 5..14)
+accuracy.trumpet_02s    min -49.348 %  max  +1.232 %
+accuracy.trumpet_05s    min -19.043 %  max  +1.167 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.344
+alarm.detect_from_onset_ms 1342.17 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 6.4 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/08_fault_air.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98776
+timing.period_us        1000.0
+timing.ticks            26282
+timing.interval_dev_min_us -975.5
+timing.interval_dev_max_us 9738.2
+timing.abs_dev_mean_us  82.01
+timing.abs_dev_p99_us   <=1009
+timing.abs_dev_p999_us  <=2665
+timing.deadline_misses  822 (interval > 1.5 x period)
+timing.exec_mean_us     8.61
+timing.exec_max_us      4715.9
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.965 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.444
+dose.estimated_ul       33.382
+dose.delivered_truth_ul 30.278
+dose.volume_error_pct   -9.468
+accuracy.steady_flow_error_pct -1.675  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.816 %  max  -0.100 %
+accuracy.trumpet_05s    min  -2.598 %  max  -0.417 %
+final.state             ALARM
+final.alarm             AIR_IN_LINE
+alarm.at_run_s          13.005
+alarm.detect_from_onset_ms 5.09 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.87 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/09_fault_runaway.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90598
+timing.period_us        1000.0
+timing.ticks            25187
+timing.interval_dev_min_us -986.4
+timing.interval_dev_max_us 157510.1
+timing.abs_dev_mean_us  125.48
+timing.abs_dev_p99_us   <=1299
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  751 (interval > 1.5 x period)
+timing.exec_mean_us     8.87
+timing.exec_max_us      4815.3
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.965 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.734
+dose.estimated_ul       39.473
+dose.delivered_truth_ul 30.954
+dose.volume_error_pct   -8.240
+accuracy.steady_flow_error_pct -1.855  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.924 %  max  -0.100 %
+accuracy.trumpet_05s    min  -2.822 %  max  -0.554 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          13.118
+alarm.detect_from_onset_ms 113.55 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 3.05 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/10_fault_freeflow.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09964
+timing.period_us        1000.0
+timing.ticks            26739
+timing.interval_dev_min_us -995.2
+timing.interval_dev_max_us 17177.4
+timing.abs_dev_mean_us  62.38
+timing.abs_dev_p99_us   <=877
+timing.abs_dev_p999_us  <=2022
+timing.deadline_misses  414 (interval > 1.5 x period)
+timing.exec_mean_us     9.55
+timing.exec_max_us      6356.0
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.961 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.114
+dose.estimated_ul       42.065
+dose.delivered_truth_ul 54.152
+dose.volume_error_pct   +28.585
+accuracy.steady_flow_error_pct +46.729  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.384 %  max +175.724 %
+accuracy.trumpet_05s    min  -2.051 %  max +104.754 %
+accuracy.trumpet_11s    min +46.729 %  max +46.729 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.122
+alarm.detect_from_onset_ms 3121.03 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/11_watchdog_hang.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97975
+timing.period_us        1000.0
+timing.ticks            26350
+timing.interval_dev_min_us -996.0
+timing.interval_dev_max_us 5680.1
+timing.abs_dev_mean_us  67.63
+timing.abs_dev_p99_us   <=886
+timing.abs_dev_p999_us  <=2852
+timing.deadline_misses  437 (interval > 1.5 x period)
+timing.exec_mean_us     7.76
+timing.exec_max_us      5086.9
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.974 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.409
+dose.estimated_ul       33.327
+dose.delivered_truth_ul 30.577
+dose.volume_error_pct   -8.476
+accuracy.steady_flow_error_pct -1.045  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.456 %  max  +0.692 %
+accuracy.trumpet_05s    min  -2.015 %  max  +0.354 %
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          13.000
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+watchdog.cut_after_ms   12.95
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/12_startup_fast_1mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            41391
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 5199.5
+timing.abs_dev_mean_us  69.64
+timing.abs_dev_p99_us   <=937
+timing.abs_dev_p999_us  <=2241
+timing.deadline_misses  731 (interval > 1.5 x period)
+timing.exec_mean_us     10.47
+timing.exec_max_us      5882.5
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.973 (after motor start)
+startup.steady_s        18 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      10.286
+dose.estimated_ul       10.270
+dose.delivered_truth_ul 10.128
+dose.volume_error_pct   -1.535
+accuracy.steady_flow_error_pct -4.142  (seconds 5..38)
+accuracy.trumpet_02s    min -32.320 %  max  -0.460 %
+accuracy.trumpet_05s    min -20.512 %  max  -0.568 %
+accuracy.trumpet_11s    min -10.524 %  max  -0.771 %
+accuracy.trumpet_19s    min  -6.419 %  max  -0.905 %
+accuracy.trumpet_31s    min  -4.333 %  max  -2.324 %
+accuracy.block30s       min  -4.444 %  max  -4.444 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/13_startup_nofast_1mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=0 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            91122
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 7851.5
+timing.abs_dev_mean_us  53.19
+timing.abs_dev_p99_us   <=651
+timing.abs_dev_p999_us  <=1866
+timing.deadline_misses  999 (interval > 1.5 x period)
+timing.exec_mean_us     10.41
+timing.exec_max_us      7786.7
+startup.zero_retries    0
+startup.prime_ul        0.00
+startup.line_live_s     65.353 (after motor start)
+startup.steady_s        66 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      24.444
+dose.estimated_ul       24.450
+dose.delivered_truth_ul 9.045
+dose.volume_error_pct   -62.998
+accuracy.steady_flow_error_pct -61.814  (seconds 5..88)
+accuracy.trumpet_02s    min -100.000 %  max  -1.360 %
+accuracy.trumpet_05s    min -100.000 %  max  -1.432 %
+accuracy.trumpet_11s    min -100.000 %  max  -1.458 %
+accuracy.trumpet_19s    min -100.000 %  max  -1.493 %
+accuracy.trumpet_31s    min -100.000 %  max  -1.859 %
+accuracy.block30s       min -100.000 %  max -69.856 %  (2 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/14_lowrate_0.5mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98191
+timing.period_us        1000.0
+timing.ticks            153855
+timing.interval_dev_min_us -996.2
+timing.interval_dev_max_us 29749.6
+timing.abs_dev_mean_us  75.48
+timing.abs_dev_p99_us   <=929
+timing.abs_dev_p999_us  <=2601
+timing.deadline_misses  2719 (interval > 1.5 x period)
+timing.exec_mean_us     10.97
+timing.exec_max_us      5198.7
+startup.zero_retries    1
+startup.prime_ul        0.80
+startup.line_live_s     0.054 (after motor start)
+startup.steady_s        20 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          0.500
+dose.programmed_ul      16.104
+dose.estimated_ul       16.095
+dose.delivered_truth_ul 16.264
+dose.volume_error_pct   +0.995
+accuracy.steady_flow_error_pct -2.417  (seconds 5..116)
+accuracy.trumpet_02s    min -95.680 %  max  +2.960 %
+accuracy.trumpet_05s    min -69.184 %  max  +2.816 %
+accuracy.trumpet_11s    min -34.022 %  max  +2.698 %
+accuracy.trumpet_19s    min -18.564 %  max  +2.467 %
+accuracy.trumpet_31s    min -10.511 %  max  +2.124 %
+accuracy.block30s       min -10.912 %  max  +1.136 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/15_lowrate_1mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98152
+timing.period_us        1000.0
+timing.ticks            154401
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 15860.3
+timing.abs_dev_mean_us  74.20
+timing.abs_dev_p99_us   <=844
+timing.abs_dev_p999_us  <=2574
+timing.deadline_misses  2313 (interval > 1.5 x period)
+timing.exec_mean_us     10.67
+timing.exec_max_us      6119.8
+startup.zero_retries    1
+startup.prime_ul        0.90
+startup.line_live_s     0.057 (after motor start)
+startup.steady_s        16 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      32.207
+dose.estimated_ul       32.185
+dose.delivered_truth_ul 32.451
+dose.volume_error_pct   +0.759
+accuracy.steady_flow_error_pct -0.115  (seconds 5..116)
+accuracy.trumpet_02s    min -24.040 %  max  +1.160 %
+accuracy.trumpet_05s    min -14.032 %  max  +1.160 %
+accuracy.trumpet_11s    min  -6.269 %  max  +1.062 %
+accuracy.trumpet_19s    min  -3.179 %  max  +1.008 %
+accuracy.trumpet_31s    min  -1.592 %  max  +0.905 %
+accuracy.block30s       min  -1.684 %  max  +0.596 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/16_lowrate_2mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98362
+timing.period_us        1000.0
+timing.ticks            154532
+timing.interval_dev_min_us -996.1
+timing.interval_dev_max_us 18356.4
+timing.abs_dev_mean_us  67.37
+timing.abs_dev_p99_us   <=830
+timing.abs_dev_p999_us  <=2516
+timing.deadline_misses  2135 (interval > 1.5 x period)
+timing.exec_mean_us     11.60
+timing.exec_max_us      9380.2
+startup.zero_retries    1
+startup.prime_ul        0.95
+startup.line_live_s     0.060 (after motor start)
+startup.steady_s        14 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          2.000
+dose.programmed_ul      64.412
+dose.estimated_ul       64.386
+dose.delivered_truth_ul 64.673
+dose.volume_error_pct   +0.406
+accuracy.steady_flow_error_pct -0.038  (seconds 5..116)
+accuracy.trumpet_02s    min  -9.460 %  max  +0.620 %
+accuracy.trumpet_05s    min  -5.500 %  max  +0.512 %
+accuracy.trumpet_11s    min  -2.489 %  max  +0.489 %
+accuracy.trumpet_19s    min  -1.256 %  max  +0.421 %
+accuracy.trumpet_31s    min  -0.623 %  max  +0.376 %
+accuracy.block30s       min  -0.652 %  max  +0.248 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/17_lowrate_5mlh.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98496
+timing.period_us        1000.0
+timing.ticks            154422
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 27914.9
+timing.abs_dev_mean_us  68.25
+timing.abs_dev_p99_us   <=851
+timing.abs_dev_p999_us  <=2381
+timing.deadline_misses  2338 (interval > 1.5 x period)
+timing.exec_mean_us     10.65
+timing.exec_max_us      8266.8
+startup.zero_retries    1
+startup.prime_ul        0.95
+startup.line_live_s     0.059 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          5.000
+dose.programmed_ul      161.030
+dose.estimated_ul       161.024
+dose.delivered_truth_ul 161.087
+dose.volume_error_pct   +0.035
+accuracy.steady_flow_error_pct -0.072  (seconds 5..116)
+accuracy.trumpet_02s    min  -4.060 %  max  +0.188 %
+accuracy.trumpet_05s    min  -2.339 %  max  +0.138 %
+accuracy.trumpet_11s    min  -1.092 %  max  +0.139 %
+accuracy.trumpet_19s    min  -0.579 %  max  +0.122 %
+accuracy.trumpet_31s    min  -0.315 %  max  +0.103 %
+accuracy.block30s       min  -0.333 %  max  +0.044 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/18_occl_100mlh_relief.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97842
+timing.period_us        1000.0
+timing.ticks            41453
+timing.interval_dev_min_us -986.9
+timing.interval_dev_max_us 10552.2
+timing.abs_dev_mean_us  72.06
+timing.abs_dev_p99_us   <=888
+timing.abs_dev_p999_us  <=2439
+timing.deadline_misses  645 (interval > 1.5 x period)
+timing.exec_mean_us     8.15
+timing.exec_max_us      4450.3
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      372.084
+dose.estimated_ul       372.056
+dose.delivered_truth_ul 307.341
+dose.volume_error_pct   -17.400
+accuracy.steady_flow_error_pct -11.496  (seconds 5..14)
+accuracy.trumpet_02s    min -49.955 %  max  +0.008 %
+accuracy.trumpet_05s    min -20.004 %  max  -0.054 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.366
+alarm.detect_from_onset_ms 1366.16 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 1.09 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 64.4 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.01 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        2.43 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/19_occl_100mlh_norelief.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=0 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97936
+timing.period_us        1000.0
+timing.ticks            40437
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 331965.6
+timing.abs_dev_mean_us  91.88
+timing.abs_dev_p99_us   <=1004
+timing.abs_dev_p999_us  <=3745
+timing.deadline_misses  931 (interval > 1.5 x period)
+timing.exec_mean_us     9.04
+timing.exec_max_us      68303.4
+startup.zero_retries    0
+startup.prime_ul        16.30
+startup.line_live_s     1.040 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      366.277
+dose.estimated_ul       366.251
+dose.delivered_truth_ul 365.456
+dose.volume_error_pct   -0.224
+accuracy.steady_flow_error_pct -9.450  (seconds 5..14)
+accuracy.trumpet_02s    min -40.577 %  max  +0.053 %
+accuracy.trumpet_05s    min -16.260 %  max  -0.068 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.226
+alarm.detect_from_onset_ms 1368.32 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.19 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        65.81 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/20_occl_10mlh_relief.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96971
+timing.period_us        1000.0
+timing.ticks            41488
+timing.interval_dev_min_us -982.5
+timing.interval_dev_max_us 10798.6
+timing.abs_dev_mean_us  72.19
+timing.abs_dev_p99_us   <=851
+timing.abs_dev_p999_us  <=2461
+timing.deadline_misses  621 (interval > 1.5 x period)
+timing.exec_mean_us     7.88
+timing.exec_max_us      5127.8
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.967 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.108
+dose.estimated_ul       37.072
+dose.delivered_truth_ul 30.703
+dose.volume_error_pct   -17.261
+accuracy.steady_flow_error_pct -11.768  (seconds 5..14)
+accuracy.trumpet_02s    min -49.474 %  max  +0.818 %
+accuracy.trumpet_05s    min -19.396 %  max  +0.606 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.326
+alarm.detect_from_onset_ms 1325.20 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.83 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 6.3 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        0.20 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/21_occl_10mlh_norelief.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=0 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97297
+timing.period_us        1000.0
+timing.ticks            41547
+timing.interval_dev_min_us -994.9
+timing.interval_dev_max_us 6946.0
+timing.abs_dev_mean_us  66.43
+timing.abs_dev_p99_us   <=813
+timing.abs_dev_p999_us  <=2121
+timing.deadline_misses  565 (interval > 1.5 x period)
+timing.exec_mean_us     7.83
+timing.exec_max_us      7794.1
+startup.zero_retries    0
+startup.prime_ul        16.25
+startup.line_live_s     0.978 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.105
+dose.estimated_ul       37.066
+dose.delivered_truth_ul 37.007
+dose.volume_error_pct   -0.265
+accuracy.steady_flow_error_pct -12.304  (seconds 5..14)
+accuracy.trumpet_02s    min -49.600 %  max  +0.494 %
+accuracy.trumpet_05s    min -19.778 %  max  +0.030 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.336
+alarm.detect_from_onset_ms 1335.01 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.02 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        6.55 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/22_freeflow_clamp.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09963
+timing.period_us        1000.0
+timing.ticks            41550
+timing.interval_dev_min_us -993.5
+timing.interval_dev_max_us 22132.7
+timing.abs_dev_mean_us  53.99
+timing.abs_dev_p99_us   <=682
+timing.abs_dev_p999_us  <=2476
+timing.deadline_misses  482 (interval > 1.5 x period)
+timing.exec_mean_us     7.20
+timing.exec_max_us      4392.5
+startup.zero_retries    0
+startup.prime_ul        15.90
+startup.line_live_s     0.957 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.139
+dose.estimated_ul       42.105
+dose.delivered_truth_ul 54.057
+dose.volume_error_pct   +28.283
+accuracy.steady_flow_error_pct +46.599  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.528 %  max +175.292 %
+accuracy.trumpet_05s    min  -2.102 %  max +104.595 %
+accuracy.trumpet_11s    min +46.599 %  max +46.599 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.127
+alarm.detect_from_onset_ms 3125.23 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/23_freeflow_noclamp.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=0
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09893
+timing.period_us        1000.0
+timing.ticks            41019
+timing.interval_dev_min_us -987.7
+timing.interval_dev_max_us 10400.3
+timing.abs_dev_mean_us  80.31
+timing.abs_dev_p99_us   <=998
+timing.abs_dev_p999_us  <=2342
+timing.deadline_misses  1087 (interval > 1.5 x period)
+timing.exec_mean_us     8.54
+timing.exec_max_us      4397.5
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.975 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      41.872
+dose.estimated_ul       41.841
+dose.delivered_truth_ul 176.046
+dose.volume_error_pct   +320.434
+accuracy.steady_flow_error_pct +46.808  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.258 %  max +175.436 %
+accuracy.trumpet_05s    min  -1.785 %  max +104.660 %
+accuracy.trumpet_11s    min +46.808 %  max +46.808 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.049
+alarm.detect_from_onset_ms 3048.13 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.77 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 122.28 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/24_bolus_generic_1ml.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97801
+timing.period_us        1000.0
+timing.ticks            51591
+timing.interval_dev_min_us -992.3
+timing.interval_dev_max_us 4909.6
+timing.abs_dev_mean_us  57.39
+timing.abs_dev_p99_us   <=676
+timing.abs_dev_p999_us  <=1819
+timing.deadline_misses  590 (interval > 1.5 x period)
+timing.exec_mean_us     11.50
+timing.exec_max_us      3877.9
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      1130.636
+dose.estimated_ul       1130.641
+dose.delivered_truth_ul 1131.601
+dose.volume_error_pct   +0.085
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 200 mL/h (generic)
+bolus.result            accepted
+bolus.duration_s        18.00
+bolus.delivered_above_basal_ul 1000.9 (+0.09 %)
+bolus.effective_rate_ml_h 200.2
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/25_bolus_slowpush_1ml.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97786
+timing.period_us        1000.0
+timing.ticks            90181
+timing.interval_dev_min_us -996.7
+timing.interval_dev_max_us 323900.6
+timing.abs_dev_mean_us  76.63
+timing.abs_dev_p99_us   <=887
+timing.abs_dev_p999_us  <=2883
+timing.deadline_misses  1229 (interval > 1.5 x period)
+timing.exec_mean_us     10.84
+timing.exec_max_us      324874.6
+startup.zero_retries    0
+startup.prime_ul        16.10
+startup.line_live_s     0.969 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      147.903
+dose.estimated_ul       147.861
+dose.delivered_truth_ul 129.228
+dose.volume_error_pct   -12.626
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 60 mL/h (slowpush_demo)
+bolus.result            accepted
+bolus.duration_s        6.18
+bolus.delivered_above_basal_ul 67.6 (-93.24 %)
+bolus.effective_rate_ml_h 39.4
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          18.888
+alarm.motor_stop_after_detect_ms -0.00 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+watchdog.cut_after_ms   291.41
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/26_bolus_slowpush_2ml.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97925
+timing.period_us        1000.0
+timing.ticks            26760
+timing.interval_dev_min_us -994.7
+timing.interval_dev_max_us 6348.4
+timing.abs_dev_mean_us  76.40
+timing.abs_dev_p99_us   <=855
+timing.abs_dev_p999_us  <=2215
+timing.deadline_misses  401 (interval > 1.5 x period)
+timing.exec_mean_us     12.81
+timing.exec_max_us      4824.4
+startup.zero_retries    0
+startup.prime_ul        16.30
+startup.line_live_s     0.979 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      61.172
+dose.estimated_ul       61.113
+dose.delivered_truth_ul 61.011
+dose.volume_error_pct   -0.264
+accuracy.steady_flow_error_pct +0.074  (seconds 5..23)
+accuracy.trumpet_02s    min  -4.348 %  max  +0.980 %
+accuracy.trumpet_05s    min  -1.806 %  max  +0.937 %
+accuracy.trumpet_11s    min  -0.417 %  max  +0.836 %
+bolus.requested_ml      2.000 at 60 mL/h (slowpush_demo)
+bolus.result            Operation not permitted
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 1, state 0
+=== /tmp/res/27_cmd_path.report ===
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96360
+timing.period_us        1000.0
+timing.ticks            46194
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 38204.5
+timing.abs_dev_mean_us  69.79
+timing.abs_dev_p99_us   <=819
+timing.abs_dev_p999_us  <=2739
+timing.deadline_misses  632 (interval > 1.5 x period)
+timing.exec_mean_us     10.42
+timing.exec_max_us      5884.3
+startup.zero_retries    2
+startup.prime_ul        0.75
+startup.line_live_s     0.048 (after motor start)
+startup.steady_s        11 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      63.769
+dose.estimated_ul       63.709
+dose.delivered_truth_ul 70.443
+dose.volume_error_pct   +10.465
+accuracy.steady_flow_error_pct +1.862  (seconds 5..23)
+accuracy.trumpet_02s    min  -0.532 %  max  +2.312 %
+accuracy.trumpet_05s    min  +0.865 %  max  +2.305 %
+accuracy.trumpet_11s    min  +1.602 %  max  +2.260 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 3, rejected stale 1, out-of-order 1, limit 2, state 1
+=== /tmp/res/00_timing_guard_default.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[   2.559 s] ALARM TIMING -> motor forward drive stopped
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  3
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            21413
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 53422.8
+timing.abs_dev_mean_us  80.14
+timing.abs_dev_p99_us   <=892
+timing.abs_dev_p999_us  <=3853
+timing.deadline_misses  333 (interval > 1.5 x period)
+timing.exec_mean_us     5.63
+timing.exec_max_us      6257.1
+startup.zero_retries    0
+startup.prime_ul        5.90
+startup.line_live_s     0.000 (after motor start)
+startup.steady_s        -1 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      0.000
+dose.estimated_ul       0.000
+dose.delivered_truth_ul 0.000
+final.state             ALARM
+final.alarm             TIMING
+alarm.at_run_s          0.356
+alarm.motor_stop_after_detect_ms 0.80 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/01_closed_10mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98383
+timing.period_us        1000.0
+timing.ticks            61659
+timing.interval_dev_min_us -995.9
+timing.interval_dev_max_us 9054.6
+timing.abs_dev_mean_us  49.01
+timing.abs_dev_p99_us   <=409
+timing.abs_dev_p999_us  <=1914
+timing.deadline_misses  473 (interval > 1.5 x period)
+timing.exec_mean_us     10.54
+timing.exec_max_us      5526.1
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.966 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.430
+dose.estimated_ul       158.429
+dose.delivered_truth_ul 158.376
+dose.volume_error_pct   -0.034
+accuracy.steady_flow_error_pct +0.204  (seconds 5..58)
+accuracy.trumpet_02s    min  -4.240 %  max  +0.638 %
+accuracy.trumpet_05s    min  -1.778 %  max  +0.562 %
+accuracy.trumpet_11s    min  -0.522 %  max  +0.532 %
+accuracy.trumpet_19s    min  -0.087 %  max  +0.484 %
+accuracy.trumpet_31s    min  +0.088 %  max  +0.425 %
+accuracy.block30s       min  +0.075 %  max  +0.075 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/02_open_10mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | open loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    open (encoder only)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            60854
+timing.interval_dev_min_us -982.7
+timing.interval_dev_max_us 16160.6
+timing.abs_dev_mean_us  70.83
+timing.abs_dev_p99_us   <=937
+timing.abs_dev_p999_us  <=2675
+timing.deadline_misses  1123 (interval > 1.5 x period)
+timing.exec_mean_us     10.82
+timing.exec_max_us      5825.6
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.962 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.441
+dose.estimated_ul       158.413
+dose.delivered_truth_ul 155.481
+dose.volume_error_pct   -1.868
+accuracy.steady_flow_error_pct -1.671  (seconds 5..58)
+accuracy.trumpet_02s    min  -5.068 %  max  -1.396 %
+accuracy.trumpet_05s    min  -3.534 %  max  -1.418 %
+accuracy.trumpet_11s    min  -2.460 %  max  -1.435 %
+accuracy.trumpet_19s    min  -2.031 %  max  -1.445 %
+accuracy.trumpet_31s    min  -1.806 %  max  -1.454 %
+accuracy.block30s       min  -1.823 %  max  -1.823 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/03_closed_100mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98434
+timing.period_us        1000.0
+timing.ticks            60322
+timing.interval_dev_min_us -983.2
+timing.interval_dev_max_us 6785.0
+timing.abs_dev_mean_us  78.21
+timing.abs_dev_p99_us   <=1007
+timing.abs_dev_p999_us  <=2262
+timing.deadline_misses  1759 (interval > 1.5 x period)
+timing.exec_mean_us     10.76
+timing.exec_max_us      4900.1
+startup.zero_retries    0
+startup.prime_ul        16.25
+startup.line_live_s     0.977 (after motor start)
+startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      1583.973
+dose.estimated_ul       1583.975
+dose.delivered_truth_ul 1579.360
+dose.volume_error_pct   -0.291
+accuracy.steady_flow_error_pct -0.029  (seconds 5..58)
+accuracy.trumpet_02s    min  -1.544 %  max  +0.150 %
+accuracy.trumpet_05s    min  -0.759 %  max  +0.090 %
+accuracy.trumpet_11s    min  -0.337 %  max  +0.067 %
+accuracy.trumpet_19s    min  -0.169 %  max  +0.057 %
+accuracy.trumpet_31s    min  -0.083 %  max  +0.052 %
+accuracy.block30s       min  -0.090 %  max  -0.090 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/04_closed_10mlh_cpu_load.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97696
+timing.period_us        1000.0
+timing.ticks            58924
+timing.interval_dev_min_us -987.8
+timing.interval_dev_max_us 37014.4
+timing.abs_dev_mean_us  105.05
+timing.abs_dev_p99_us   <=1073
+timing.abs_dev_p999_us  <=3295
+timing.deadline_misses  2618 (interval > 1.5 x period)
+timing.exec_mean_us     9.77
+timing.exec_max_us      6366.3
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.967 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      158.428
+dose.estimated_ul       158.425
+dose.delivered_truth_ul 158.572
+dose.volume_error_pct   +0.091
+accuracy.steady_flow_error_pct +0.329  (seconds 5..58)
+accuracy.trumpet_02s    min  -5.140 %  max  +1.052 %
+accuracy.trumpet_05s    min  -2.930 %  max  +0.937 %
+accuracy.trumpet_11s    min  -1.285 %  max  +0.911 %
+accuracy.trumpet_19s    min  -0.477 %  max  +0.851 %
+accuracy.trumpet_31s    min  -0.029 %  max  +0.790 %
+accuracy.block30s       min  -0.058 %  max  -0.058 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/05_inversion_PI_on.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97938
+timing.period_us        1000.0
+timing.ticks            31496
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 30089.2
+timing.abs_dev_mean_us  70.74
+timing.abs_dev_p99_us   <=889
+timing.abs_dev_p999_us  <=3151
+timing.deadline_misses  479 (interval > 1.5 x period)
+timing.exec_mean_us     9.11
+timing.exec_max_us      6650.0
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.973 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      75.078
+dose.estimated_ul       75.054
+dose.delivered_truth_ul 74.896
+dose.volume_error_pct   -0.242
+accuracy.steady_flow_error_pct +0.030  (seconds 5..28)
+accuracy.trumpet_02s    min  -4.510 %  max  +0.998 %
+accuracy.trumpet_05s    min  -2.397 %  max  +0.872 %
+accuracy.trumpet_11s    min  -0.820 %  max  +0.807 %
+accuracy.trumpet_19s    min  -0.123 %  max  +0.645 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/06_inversion_PI_off.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_NONE | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_NONE
+control.cpu             0
+logger.critical_section_us 300
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98202
+timing.period_us        1000.0
+timing.ticks            31638
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 14473.9
+timing.abs_dev_mean_us  68.99
+timing.abs_dev_p99_us   <=797
+timing.abs_dev_p999_us  <=2738
+timing.deadline_misses  412 (interval > 1.5 x period)
+timing.exec_mean_us     8.43
+timing.exec_max_us      6479.9
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      75.083
+dose.estimated_ul       75.030
+dose.delivered_truth_ul 74.852
+dose.volume_error_pct   -0.308
+accuracy.steady_flow_error_pct +0.082  (seconds 5..28)
+accuracy.trumpet_02s    min  -4.096 %  max  +0.746 %
+accuracy.trumpet_05s    min  -1.670 %  max  +0.728 %
+accuracy.trumpet_11s    min  -0.411 %  max  +0.630 %
+accuracy.trumpet_19s    min  +0.000 %  max  +0.548 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/07_fault_occlusion.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.202 s] injecting fault 0x1
+[  16.545 s] ALARM OCCLUSION -> motor forward drive stopped, plunger backing off
+[  16.545 s] detection latency from fault onset: 1342.17 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96872
+timing.period_us        1000.0
+timing.ticks            26606
+timing.interval_dev_min_us -988.0
+timing.interval_dev_max_us 4811.7
+timing.abs_dev_mean_us  67.53
+timing.abs_dev_p99_us   <=963
+timing.abs_dev_p999_us  <=2268
+timing.deadline_misses  541 (interval > 1.5 x period)
+timing.exec_mean_us     8.57
+timing.exec_max_us      4538.9
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.963 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.169
+dose.estimated_ul       37.125
+dose.delivered_truth_ul 30.546
+dose.volume_error_pct   -17.819
+accuracy.steady_flow_error_pct -11.296  (seconds 5..14)
+accuracy.trumpet_02s    min -49.348 %  max  +1.232 %
+accuracy.trumpet_05s    min -19.043 %  max  +1.167 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.344
+alarm.detect_from_onset_ms 1342.17 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 6.4 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/08_fault_air.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.200 s] injecting fault 0x2
+[  15.207 s] ALARM AIR_IN_LINE -> motor forward drive stopped, line clamp CLOSED
+[  15.207 s] detection latency from fault onset: 5.09 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98776
+timing.period_us        1000.0
+timing.ticks            26282
+timing.interval_dev_min_us -975.5
+timing.interval_dev_max_us 9738.2
+timing.abs_dev_mean_us  82.01
+timing.abs_dev_p99_us   <=1009
+timing.abs_dev_p999_us  <=2665
+timing.deadline_misses  822 (interval > 1.5 x period)
+timing.exec_mean_us     8.61
+timing.exec_max_us      4715.9
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.965 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.444
+dose.estimated_ul       33.382
+dose.delivered_truth_ul 30.278
+dose.volume_error_pct   -9.468
+accuracy.steady_flow_error_pct -1.675  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.816 %  max  -0.100 %
+accuracy.trumpet_05s    min  -2.598 %  max  -0.417 %
+final.state             ALARM
+final.alarm             AIR_IN_LINE
+alarm.at_run_s          13.005
+alarm.detect_from_onset_ms 5.09 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.87 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/09_fault_runaway.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.200 s] injecting fault 0x8
+[  15.319 s] ALARM OVER_INFUSION -> motor forward drive stopped, line clamp CLOSED
+[  15.319 s] detection latency from fault onset: 113.55 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.90598
+timing.period_us        1000.0
+timing.ticks            25187
+timing.interval_dev_min_us -986.4
+timing.interval_dev_max_us 157510.1
+timing.abs_dev_mean_us  125.48
+timing.abs_dev_p99_us   <=1299
+timing.abs_dev_p999_us  <=5001
+timing.deadline_misses  751 (interval > 1.5 x period)
+timing.exec_mean_us     8.87
+timing.exec_max_us      4815.3
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.965 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.734
+dose.estimated_ul       39.473
+dose.delivered_truth_ul 30.954
+dose.volume_error_pct   -8.240
+accuracy.steady_flow_error_pct -1.855  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.924 %  max  -0.100 %
+accuracy.trumpet_05s    min  -2.822 %  max  -0.554 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          13.118
+alarm.detect_from_onset_ms 113.55 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 3.05 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/10_fault_freeflow.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.201 s] injecting fault 0x4
+[  18.323 s] ALARM OVER_INFUSION -> motor forward drive stopped, line clamp CLOSED
+[  18.323 s] detection latency from fault onset: 3121.03 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09964
+timing.period_us        1000.0
+timing.ticks            26739
+timing.interval_dev_min_us -995.2
+timing.interval_dev_max_us 17177.4
+timing.abs_dev_mean_us  62.38
+timing.abs_dev_p99_us   <=877
+timing.abs_dev_p999_us  <=2022
+timing.deadline_misses  414 (interval > 1.5 x period)
+timing.exec_mean_us     9.55
+timing.exec_max_us      6356.0
+startup.zero_retries    0
+startup.prime_ul        16.00
+startup.line_live_s     0.961 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.114
+dose.estimated_ul       42.065
+dose.delivered_truth_ul 54.152
+dose.volume_error_pct   +28.585
+accuracy.steady_flow_error_pct +46.729  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.384 %  max +175.724 %
+accuracy.trumpet_05s    min  -2.051 %  max +104.754 %
+accuracy.trumpet_11s    min +46.729 %  max +46.729 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.122
+alarm.detect_from_onset_ms 3121.03 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/11_watchdog_hang.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.202 s] control loop HANGS for 300 ms (fault injection)
+[  15.503 s] ALARM WATCHDOG -> motor forward drive stopped
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97975
+timing.period_us        1000.0
+timing.ticks            26350
+timing.interval_dev_min_us -996.0
+timing.interval_dev_max_us 5680.1
+timing.abs_dev_mean_us  67.63
+timing.abs_dev_p99_us   <=886
+timing.abs_dev_p999_us  <=2852
+timing.deadline_misses  437 (interval > 1.5 x period)
+timing.exec_mean_us     7.76
+timing.exec_max_us      5086.9
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.974 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      33.409
+dose.estimated_ul       33.327
+dose.delivered_truth_ul 30.577
+dose.volume_error_pct   -8.476
+accuracy.steady_flow_error_pct -1.045  (seconds 5..13)
+accuracy.trumpet_02s    min  -4.456 %  max  +0.692 %
+accuracy.trumpet_05s    min  -2.015 %  max  +0.354 %
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          13.000
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+watchdog.cut_after_ms   12.95
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/12_startup_fast_1mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            41391
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 5199.5
+timing.abs_dev_mean_us  69.64
+timing.abs_dev_p99_us   <=937
+timing.abs_dev_p999_us  <=2241
+timing.deadline_misses  731 (interval > 1.5 x period)
+timing.exec_mean_us     10.47
+timing.exec_max_us      5882.5
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.973 (after motor start)
+startup.steady_s        18 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      10.286
+dose.estimated_ul       10.270
+dose.delivered_truth_ul 10.128
+dose.volume_error_pct   -1.535
+accuracy.steady_flow_error_pct -4.142  (seconds 5..38)
+accuracy.trumpet_02s    min -32.320 %  max  -0.460 %
+accuracy.trumpet_05s    min -20.512 %  max  -0.568 %
+accuracy.trumpet_11s    min -10.524 %  max  -0.771 %
+accuracy.trumpet_19s    min  -6.419 %  max  -0.905 %
+accuracy.trumpet_31s    min  -4.333 %  max  -2.324 %
+accuracy.block30s       min  -4.444 %  max  -4.444 %  (1 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/13_startup_nofast_1mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=0 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.00000
+timing.period_us        1000.0
+timing.ticks            91122
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 7851.5
+timing.abs_dev_mean_us  53.19
+timing.abs_dev_p99_us   <=651
+timing.abs_dev_p999_us  <=1866
+timing.deadline_misses  999 (interval > 1.5 x period)
+timing.exec_mean_us     10.41
+timing.exec_max_us      7786.7
+startup.zero_retries    0
+startup.prime_ul        0.00
+startup.line_live_s     65.353 (after motor start)
+startup.steady_s        66 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      24.444
+dose.estimated_ul       24.450
+dose.delivered_truth_ul 9.045
+dose.volume_error_pct   -62.998
+accuracy.steady_flow_error_pct -61.814  (seconds 5..88)
+accuracy.trumpet_02s    min -100.000 %  max  -1.360 %
+accuracy.trumpet_05s    min -100.000 %  max  -1.432 %
+accuracy.trumpet_11s    min -100.000 %  max  -1.458 %
+accuracy.trumpet_19s    min -100.000 %  max  -1.493 %
+accuracy.trumpet_31s    min -100.000 %  max  -1.859 %
+accuracy.block30s       min -100.000 %  max -69.856 %  (2 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/14_lowrate_0.5mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[   0.201 s] calibration prime 20.0 mL/h for 30 s
+[  32.201 s] calibration done, syringe gain estimate 0.98191
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98191
+timing.period_us        1000.0
+timing.ticks            153855
+timing.interval_dev_min_us -996.2
+timing.interval_dev_max_us 29749.6
+timing.abs_dev_mean_us  75.48
+timing.abs_dev_p99_us   <=929
+timing.abs_dev_p999_us  <=2601
+timing.deadline_misses  2719 (interval > 1.5 x period)
+timing.exec_mean_us     10.97
+timing.exec_max_us      5198.7
+startup.zero_retries    1
+startup.prime_ul        0.80
+startup.line_live_s     0.054 (after motor start)
+startup.steady_s        20 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          0.500
+dose.programmed_ul      16.104
+dose.estimated_ul       16.095
+dose.delivered_truth_ul 16.264
+dose.volume_error_pct   +0.995
+accuracy.steady_flow_error_pct -2.417  (seconds 5..116)
+accuracy.trumpet_02s    min -95.680 %  max  +2.960 %
+accuracy.trumpet_05s    min -69.184 %  max  +2.816 %
+accuracy.trumpet_11s    min -34.022 %  max  +2.698 %
+accuracy.trumpet_19s    min -18.564 %  max  +2.467 %
+accuracy.trumpet_31s    min -10.511 %  max  +2.124 %
+accuracy.block30s       min -10.912 %  max  +1.136 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/15_lowrate_1mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[   0.201 s] calibration prime 20.0 mL/h for 30 s
+[  32.208 s] calibration done, syringe gain estimate 0.98152
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98152
+timing.period_us        1000.0
+timing.ticks            154401
+timing.interval_dev_min_us -996.4
+timing.interval_dev_max_us 15860.3
+timing.abs_dev_mean_us  74.20
+timing.abs_dev_p99_us   <=844
+timing.abs_dev_p999_us  <=2574
+timing.deadline_misses  2313 (interval > 1.5 x period)
+timing.exec_mean_us     10.67
+timing.exec_max_us      6119.8
+startup.zero_retries    1
+startup.prime_ul        0.90
+startup.line_live_s     0.057 (after motor start)
+startup.steady_s        16 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          1.000
+dose.programmed_ul      32.207
+dose.estimated_ul       32.185
+dose.delivered_truth_ul 32.451
+dose.volume_error_pct   +0.759
+accuracy.steady_flow_error_pct -0.115  (seconds 5..116)
+accuracy.trumpet_02s    min -24.040 %  max  +1.160 %
+accuracy.trumpet_05s    min -14.032 %  max  +1.160 %
+accuracy.trumpet_11s    min  -6.269 %  max  +1.062 %
+accuracy.trumpet_19s    min  -3.179 %  max  +1.008 %
+accuracy.trumpet_31s    min  -1.592 %  max  +0.905 %
+accuracy.block30s       min  -1.684 %  max  +0.596 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/16_lowrate_2mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[   0.200 s] calibration prime 20.0 mL/h for 30 s
+[  32.201 s] calibration done, syringe gain estimate 0.98362
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98362
+timing.period_us        1000.0
+timing.ticks            154532
+timing.interval_dev_min_us -996.1
+timing.interval_dev_max_us 18356.4
+timing.abs_dev_mean_us  67.37
+timing.abs_dev_p99_us   <=830
+timing.abs_dev_p999_us  <=2516
+timing.deadline_misses  2135 (interval > 1.5 x period)
+timing.exec_mean_us     11.60
+timing.exec_max_us      9380.2
+startup.zero_retries    1
+startup.prime_ul        0.95
+startup.line_live_s     0.060 (after motor start)
+startup.steady_s        14 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          2.000
+dose.programmed_ul      64.412
+dose.estimated_ul       64.386
+dose.delivered_truth_ul 64.673
+dose.volume_error_pct   +0.406
+accuracy.steady_flow_error_pct -0.038  (seconds 5..116)
+accuracy.trumpet_02s    min  -9.460 %  max  +0.620 %
+accuracy.trumpet_05s    min  -5.500 %  max  +0.512 %
+accuracy.trumpet_11s    min  -2.489 %  max  +0.489 %
+accuracy.trumpet_19s    min  -1.256 %  max  +0.421 %
+accuracy.trumpet_31s    min  -0.623 %  max  +0.376 %
+accuracy.block30s       min  -0.652 %  max  +0.248 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/17_lowrate_5mlh.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[   0.200 s] calibration prime 20.0 mL/h for 30 s
+[  32.200 s] calibration done, syringe gain estimate 0.98496
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+calibration             20.0 mL/h for 30 s before the run
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.98496
+timing.period_us        1000.0
+timing.ticks            154422
+timing.interval_dev_min_us -996.6
+timing.interval_dev_max_us 27914.9
+timing.abs_dev_mean_us  68.25
+timing.abs_dev_p99_us   <=851
+timing.abs_dev_p999_us  <=2381
+timing.deadline_misses  2338 (interval > 1.5 x period)
+timing.exec_mean_us     10.65
+timing.exec_max_us      8266.8
+startup.zero_retries    1
+startup.prime_ul        0.95
+startup.line_live_s     0.059 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          5.000
+dose.programmed_ul      161.030
+dose.estimated_ul       161.024
+dose.delivered_truth_ul 161.087
+dose.volume_error_pct   +0.035
+accuracy.steady_flow_error_pct -0.072  (seconds 5..116)
+accuracy.trumpet_02s    min  -4.060 %  max  +0.188 %
+accuracy.trumpet_05s    min  -2.339 %  max  +0.138 %
+accuracy.trumpet_11s    min  -1.092 %  max  +0.139 %
+accuracy.trumpet_19s    min  -0.579 %  max  +0.122 %
+accuracy.trumpet_31s    min  -0.315 %  max  +0.103 %
+accuracy.block30s       min  -0.333 %  max  +0.044 %  (3 blocks)
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/18_occl_100mlh_relief.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.200 s] injecting fault 0x1
+[  16.567 s] ALARM OCCLUSION -> motor forward drive stopped, plunger backing off
+[  16.567 s] detection latency from fault onset: 1366.16 ms
+[  22.201 s] fault cleared (line released), pump state ALARM
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97842
+timing.period_us        1000.0
+timing.ticks            41453
+timing.interval_dev_min_us -986.9
+timing.interval_dev_max_us 10552.2
+timing.abs_dev_mean_us  72.06
+timing.abs_dev_p99_us   <=888
+timing.abs_dev_p999_us  <=2439
+timing.deadline_misses  645 (interval > 1.5 x period)
+timing.exec_mean_us     8.15
+timing.exec_max_us      4450.3
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        12 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      372.084
+dose.estimated_ul       372.056
+dose.delivered_truth_ul 307.341
+dose.volume_error_pct   -17.400
+accuracy.steady_flow_error_pct -11.496  (seconds 5..14)
+accuracy.trumpet_02s    min -49.955 %  max  +0.008 %
+accuracy.trumpet_05s    min -20.004 %  max  -0.054 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.366
+alarm.detect_from_onset_ms 1366.16 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 1.09 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 64.4 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.01 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        2.43 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/19_occl_100mlh_norelief.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.201 s] injecting fault 0x1
+[  16.571 s] ALARM OCCLUSION -> motor forward drive stopped
+[  16.571 s] detection latency from fault onset: 1368.32 ms
+[  22.201 s] fault cleared (line released), pump state ALARM
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=0 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97936
+timing.period_us        1000.0
+timing.ticks            40437
+timing.interval_dev_min_us -995.8
+timing.interval_dev_max_us 331965.6
+timing.abs_dev_mean_us  91.88
+timing.abs_dev_p99_us   <=1004
+timing.abs_dev_p999_us  <=3745
+timing.deadline_misses  931 (interval > 1.5 x period)
+timing.exec_mean_us     9.04
+timing.exec_max_us      68303.4
+startup.zero_retries    0
+startup.prime_ul        16.30
+startup.line_live_s     1.040 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          100.000
+dose.programmed_ul      366.277
+dose.estimated_ul       366.251
+dose.delivered_truth_ul 365.456
+dose.volume_error_pct   -0.224
+accuracy.steady_flow_error_pct -9.450  (seconds 5..14)
+accuracy.trumpet_02s    min -40.577 %  max  +0.053 %
+accuracy.trumpet_05s    min -16.260 %  max  -0.068 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.226
+alarm.detect_from_onset_ms 1368.32 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.19 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        65.81 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/20_occl_10mlh_relief.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.202 s] injecting fault 0x1
+[  16.528 s] ALARM OCCLUSION -> motor forward drive stopped, plunger backing off
+[  16.528 s] detection latency from fault onset: 1325.20 ms
+[  22.201 s] fault cleared (line released), pump state ALARM
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96971
+timing.period_us        1000.0
+timing.ticks            41488
+timing.interval_dev_min_us -982.5
+timing.interval_dev_max_us 10798.6
+timing.abs_dev_mean_us  72.19
+timing.abs_dev_p99_us   <=851
+timing.abs_dev_p999_us  <=2461
+timing.deadline_misses  621 (interval > 1.5 x period)
+timing.exec_mean_us     7.88
+timing.exec_max_us      5127.8
+startup.zero_retries    0
+startup.prime_ul        16.05
+startup.line_live_s     0.967 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.108
+dose.estimated_ul       37.072
+dose.delivered_truth_ul 30.703
+dose.volume_error_pct   -17.261
+accuracy.steady_flow_error_pct -11.768  (seconds 5..14)
+accuracy.trumpet_02s    min -49.474 %  max  +0.818 %
+accuracy.trumpet_05s    min -19.396 %  max  +0.606 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.326
+alarm.detect_from_onset_ms 1325.20 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.83 (alarm latched -> virtual motor forward drive off)
+alarm.relief_planned_ul 6.3 (plunger back-off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        0.20 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/21_occl_10mlh_norelief.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.201 s] injecting fault 0x1
+[  16.537 s] ALARM OCCLUSION -> motor forward drive stopped
+[  16.537 s] detection latency from fault onset: 1335.01 ms
+[  22.201 s] fault cleared (line released), pump state ALARM
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=0 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97297
+timing.period_us        1000.0
+timing.ticks            41547
+timing.interval_dev_min_us -994.9
+timing.interval_dev_max_us 6946.0
+timing.abs_dev_mean_us  66.43
+timing.abs_dev_p99_us   <=813
+timing.abs_dev_p999_us  <=2121
+timing.deadline_misses  565 (interval > 1.5 x period)
+timing.exec_mean_us     7.83
+timing.exec_max_us      7794.1
+startup.zero_retries    0
+startup.prime_ul        16.25
+startup.line_live_s     0.978 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      37.105
+dose.estimated_ul       37.066
+dose.delivered_truth_ul 37.007
+dose.volume_error_pct   -0.265
+accuracy.steady_flow_error_pct -12.304  (seconds 5..14)
+accuracy.trumpet_02s    min -49.600 %  max  +0.494 %
+accuracy.trumpet_05s    min -19.778 %  max  +0.030 %
+final.state             ALARM
+final.alarm             OCCLUSION
+alarm.at_run_s          14.336
+alarm.detect_from_onset_ms 1335.01 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.85 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.02 (alarm -> fault cleared)
+alarm.clamp             open
+release.bolus_ul        6.55 (fault cleared -> end of run, 20.0 s, pump stopped)
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/22_freeflow_clamp.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.201 s] injecting fault 0x4
+[  18.327 s] ALARM OVER_INFUSION -> motor forward drive stopped, line clamp CLOSED
+[  18.327 s] detection latency from fault onset: 3125.23 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09963
+timing.period_us        1000.0
+timing.ticks            41550
+timing.interval_dev_min_us -993.5
+timing.interval_dev_max_us 22132.7
+timing.abs_dev_mean_us  53.99
+timing.abs_dev_p99_us   <=682
+timing.abs_dev_p999_us  <=2476
+timing.deadline_misses  482 (interval > 1.5 x period)
+timing.exec_mean_us     7.20
+timing.exec_max_us      4392.5
+startup.zero_retries    0
+startup.prime_ul        15.90
+startup.line_live_s     0.957 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      42.139
+dose.estimated_ul       42.105
+dose.delivered_truth_ul 54.057
+dose.volume_error_pct   +28.283
+accuracy.steady_flow_error_pct +46.599  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.528 %  max +175.292 %
+accuracy.trumpet_05s    min  -2.102 %  max +104.595 %
+accuracy.trumpet_11s    min +46.599 %  max +46.599 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.127
+alarm.detect_from_onset_ms 3125.23 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.78 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/23_freeflow_noclamp.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.201 s] injecting fault 0x4
+[  18.250 s] ALARM OVER_INFUSION -> motor forward drive stopped
+[  18.250 s] detection latency from fault onset: 3048.13 ms
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=0
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  1.09893
+timing.period_us        1000.0
+timing.ticks            41019
+timing.interval_dev_min_us -987.7
+timing.interval_dev_max_us 10400.3
+timing.abs_dev_mean_us  80.31
+timing.abs_dev_p99_us   <=998
+timing.abs_dev_p999_us  <=2342
+timing.deadline_misses  1087 (interval > 1.5 x period)
+timing.exec_mean_us     8.54
+timing.exec_max_us      4397.5
+startup.zero_retries    0
+startup.prime_ul        16.20
+startup.line_live_s     0.975 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      41.872
+dose.estimated_ul       41.841
+dose.delivered_truth_ul 176.046
+dose.volume_error_pct   +320.434
+accuracy.steady_flow_error_pct +46.808  (seconds 5..16)
+accuracy.trumpet_02s    min  -4.258 %  max +175.436 %
+accuracy.trumpet_05s    min  -1.785 %  max +104.660 %
+accuracy.trumpet_11s    min +46.808 %  max +46.808 %
+final.state             ALARM
+final.alarm             OVER_INFUSION
+alarm.at_run_s          16.049
+alarm.detect_from_onset_ms 3048.13 (fault applied -> alarm latched)
+alarm.motor_stop_after_detect_ms 0.77 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 122.28 (alarm -> end of run)
+alarm.clamp             open
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/24_bolus_generic_1ml.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug generic | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.200 s] bolus 1.000 mL (generic, 200 mL/h) -> accepted
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    generic (max 200 mL/h, bolus <= 2.0 mL at 200 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97801
+timing.period_us        1000.0
+timing.ticks            51591
+timing.interval_dev_min_us -992.3
+timing.interval_dev_max_us 4909.6
+timing.abs_dev_mean_us  57.39
+timing.abs_dev_p99_us   <=676
+timing.abs_dev_p999_us  <=1819
+timing.deadline_misses  590 (interval > 1.5 x period)
+timing.exec_mean_us     11.50
+timing.exec_max_us      3877.9
+startup.zero_retries    0
+startup.prime_ul        16.15
+startup.line_live_s     0.971 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      1130.636
+dose.estimated_ul       1130.641
+dose.delivered_truth_ul 1131.601
+dose.volume_error_pct   +0.085
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 200 mL/h (generic)
+bolus.result            accepted
+bolus.duration_s        18.00
+bolus.delivered_above_basal_ul 1000.9 (+0.09 %)
+bolus.effective_rate_ml_h 200.2
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/25_bolus_slowpush_1ml.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug slowpush_demo | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  15.200 s] bolus 1.000 mL (slowpush_demo, 60 mL/h) -> accepted
+[  21.382 s] ALARM WATCHDOG -> motor forward drive stopped
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97786
+timing.period_us        1000.0
+timing.ticks            90181
+timing.interval_dev_min_us -996.7
+timing.interval_dev_max_us 323900.6
+timing.abs_dev_mean_us  76.63
+timing.abs_dev_p99_us   <=887
+timing.abs_dev_p999_us  <=2883
+timing.deadline_misses  1229 (interval > 1.5 x period)
+timing.exec_mean_us     10.84
+timing.exec_max_us      324874.6
+startup.zero_retries    0
+startup.prime_ul        16.10
+startup.line_live_s     0.969 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      147.903
+dose.estimated_ul       147.861
+dose.delivered_truth_ul 129.228
+dose.volume_error_pct   -12.626
+accuracy                (not computed: a bolus was given during the run)
+bolus.requested_ml      1.000 at 60 mL/h (slowpush_demo)
+bolus.result            accepted
+bolus.duration_s        6.18
+bolus.delivered_above_basal_ul 67.6 (-93.24 %)
+bolus.effective_rate_ml_h 39.4
+final.state             ALARM
+final.alarm             WATCHDOG
+alarm.at_run_s          18.888
+alarm.motor_stop_after_detect_ms -0.00 (alarm latched -> virtual motor forward drive off)
+alarm.delivered_after_alarm_ul 0.00 (alarm -> end of run)
+alarm.clamp             closed
+watchdog.cut_after_ms   291.41
+commands                ok 0, rejected stale 0, out-of-order 0, limit 0, state 0
+=== /tmp/res/26_bolus_slowpush_2ml.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug slowpush_demo | commands plain allowed
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  10.201 s] bolus 2.000 mL (slowpush_demo, 60 mL/h) -> Operation not permitted
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.97925
+timing.period_us        1000.0
+timing.ticks            26760
+timing.interval_dev_min_us -994.7
+timing.interval_dev_max_us 6348.4
+timing.abs_dev_mean_us  76.40
+timing.abs_dev_p99_us   <=855
+timing.abs_dev_p999_us  <=2215
+timing.deadline_misses  401 (interval > 1.5 x period)
+timing.exec_mean_us     12.81
+timing.exec_max_us      4824.4
+startup.zero_retries    0
+startup.prime_ul        16.30
+startup.line_live_s     0.979 (after motor start)
+startup.steady_s        13 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      61.172
+dose.estimated_ul       61.113
+dose.delivered_truth_ul 61.011
+dose.volume_error_pct   -0.264
+accuracy.steady_flow_error_pct +0.074  (seconds 5..23)
+accuracy.trumpet_02s    min  -4.348 %  max  +0.980 %
+accuracy.trumpet_05s    min  -1.806 %  max  +0.937 %
+accuracy.trumpet_11s    min  -0.417 %  max  +0.836 %
+bolus.requested_ml      2.000 at 60 mL/h (slowpush_demo)
+bolus.result            Operation not permitted
+final.state             IDLE
+final.alarm             NONE
+commands                ok 0, rejected stale 0, out-of-order 0, limit 1, state 0
+=== /tmp/res/27_cmd_path.out ===
+dropkitd: selftest passed: ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+dropkitd 1.2.0: QNX 8.0.0 x86pc | control prio 63 period 1000 us | mutex PRIO_INHERIT | closed loop | drug slowpush_demo | commands strict (seq+age)
+dropkitd: message channel /dev/name/local/dropkit-ctl ready
+[  10.308 s] command '@1759843405 1759843 bolus 0.5' -> accepted
+[  10.358 s] command '@1759894422 1754894 stop' -> Connection timed out
+[  10.412 s] command '@1 1759947 stop' -> Operation already in progress
+[  10.466 s] command 'stop' -> Permission denied
+[  10.527 s] command '@1760062146 1760062 bolus 2' -> Operation not permitted
+[  10.606 s] command '@1760140840 1760140 drug generic' -> Resource busy
+[  15.048 s] command '@1764583914 1764583 stop' -> accepted
+[  16.150 s] command '@1765684666 1765684 start 150' -> Operation not permitted
+[  16.197 s] command '@1765732950 1765732 start 10' -> accepted
+# DropKit run report (simulated pump - NOT A MEDICAL DEVICE)
+platform                QNX 8.0.0 x86pc
+selftest                ok: sw 1.2.0, protocol 3, drug library 3 entries CRC 0xA258C16A
+control.priority        63 (SCHED_FIFO)
+control.mutex_protocol  PTHREAD_PRIO_INHERIT
+control.cpu             -1
+logger.critical_section_us 0
+control.timing_alarm_n  0 (disabled)
+control.options         fast_start=1 relief=1 clamp_on_alarm=1
+loop                    closed (encoder + flow sensor fusion)
+drug                    slowpush_demo (max 100 mL/h, bolus <= 1.0 mL at 60 mL/h; illustrative values)
+syringe_gain_true       0.98500
+syringe_gain_estimated  0.96360
+timing.period_us        1000.0
+timing.ticks            46194
+timing.interval_dev_min_us -996.3
+timing.interval_dev_max_us 38204.5
+timing.abs_dev_mean_us  69.79
+timing.abs_dev_p99_us   <=819
+timing.abs_dev_p999_us  <=2739
+timing.deadline_misses  632 (interval > 1.5 x period)
+timing.exec_mean_us     10.42
+timing.exec_max_us      5884.3
+startup.zero_retries    2
+startup.prime_ul        0.75
+startup.line_live_s     0.048 (after motor start)
+startup.steady_s        11 (motor start -> 10 s mean within +/-5 %; -1 = never)
+dose.rate_ml_h          10.000
+dose.programmed_ul      63.769
+dose.estimated_ul       63.709
+dose.delivered_truth_ul 70.443
+dose.volume_error_pct   +10.465
+accuracy.steady_flow_error_pct +1.862  (seconds 5..23)
+accuracy.trumpet_02s    min  -0.532 %  max  +2.312 %
+accuracy.trumpet_05s    min  +0.865 %  max  +2.305 %
+accuracy.trumpet_11s    min  +1.602 %  max  +2.260 %
+final.state             IDLE
+final.alarm             NONE
+commands                ok 3, rejected stale 1, out-of-order 1, limit 2, state 1
+=== DROPKIT ALL DONE ===
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:21
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

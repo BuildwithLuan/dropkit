@@ -21,7 +21,9 @@ step by step and measured.**
 3. Expose your device as a file with a **resource manager**: `/dev/dropkit`.
 4. See **priority inversion** happen, then remove it with `PTHREAD_PRIO_INHERIT`.
 5. Add a **watchdog process** that cuts the motor when the controller hangs.
-6. Produce a reproducible measurement report from the target.
+6. Move the **command path into its own process** with `name_attach` / `MsgSend`, and reject
+   replayed, out-of-order and stale commands.
+7. Produce a reproducible measurement report from the target.
 
 ## Step 0 — Set up the SDK and a QNX 8.0 target
 
@@ -187,7 +189,8 @@ reports.
 
 > **On QEMU without KVM** this comparison is not meaningful: the emulator stalls the guest for
 > milliseconds at random, which swamps a 300 µs critical section. Our own emulated run was
-> inconclusive (see `results/qnx800-qemu-tcg-run3/README.md`). Use KVM or a Raspberry Pi 4 for
+> inconclusive in runs 3 and 4 (run 4: 30.1 ms max with inheritance, 14.5 ms without; see
+> `results/qnx800-qemu-tcg-run4/`). Use KVM or a Raspberry Pi 4 for
 > this step.
 
 The fix in code is a single attribute:
@@ -215,14 +218,63 @@ watchdog prints `heartbeat stale for ~10–12 ms -> MOTOR RELAY OPENED`. When th
 resumes, it sees the relay open behind its back and latches a `WATCHDOG` alarm. Scripted
 version: `./dropkitd -t 25 -r 10 -H 300@15`.
 
-## Step 6 — Measure everything
+## Step 6 — Give the command path its own process
+
+The resource manager in Step 3 lives inside `dropkitd`. A parsing bug or a hostile client there
+shares an address space with the 1 ms loop. QNX makes splitting it cheap, because a "device" is
+just a server that receives messages.
+
+The controller publishes a named channel and validates everything it receives:
+
+```c
+name_attach_t *att = name_attach(NULL, "dropkit-ctl", 0);   // /dev/name/local/dropkit-ctl
+for (;;) {
+    int rcvid = MsgReceive(att->chid, &u, sizeof u, NULL);
+    if (rcvid == 0) {                       // pulse: a client went away
+        if (u.p.code == _PULSE_CODE_DISCONNECT) ConnectDetach(u.p.scoid);
+        continue;
+    }
+    if (u.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }  // name_open()
+    ...                                     // DK_MSG_CMD: check, act, reply with an errno
+}
+```
+
+`dropkit-comm` is a separate process that owns `/dev/dropkit` and only forwards bytes:
+
+```c
+if (coid == -1) coid = name_open("dropkit-ctl", 0);
+MsgSend(coid, &msg, sizeof msg, &reply, sizeof reply.err);   // blocks; the server runs at our priority
+return reply.err;                                            // the writer's write() fails with it
+```
+
+Every command carries `@<sequence> <client monotonic ms>`. The controller keeps the last
+accepted sequence number and refuses anything not newer (`EALREADY`), older than 500 ms or from
+the future (`ETIMEDOUT`), or without the envelope (`EACCES`). `dropkit-ctl` adds the envelope.
+`start` and `bolus` are then checked against the selected drug-library entry (`EPERM`), and a
+bolus always runs at that entry's bolus rate.
+
+**Try it.**
+
+```sh
+./dropkitd -s -X & ./dropkit-comm &
+./dropkit-ctl start 10            # accepted
+./dropkit-ctl -a 5000 stop        # REJECTED: Connection timed out (5 s old)
+./dropkit-ctl -s 1 stop           # REJECTED: Operation already in progress (old sequence)
+echo stop > /dev/dropkit          # REJECTED: Permission denied (no envelope)
+slay -9 dropkit-comm              # the pump keeps running: cat /dev/dropkit fails, nothing else
+./dropkit-comm &                  # reconnects with name_open(); status shows the same run
+```
+
+Scenario 27 of `run_demo.sh` does exactly this and records the replies.
+
+## Step 7 — Measure everything
 
 ```sh
 sh run_demo.sh ./ ./results/run1 60
 cat ./results/run1/summary.txt
 ```
 
-Twelve scenarios run in about 10 minutes. On QEMU without KVM, prefix the command with
+Twenty-nine scenarios run in about 35 minutes (`DK_ONLY="18 19"` picks a subset). On QEMU without KVM, prefix the command with
 `DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000`: scenario 00 still shows the timing guard stopping
 the pump when emulated timing stalls, and the others run to completion. The scenarios are:
 
@@ -230,7 +282,10 @@ the pump when emulated timing stalls, and the others run to completion. The scen
 - accuracy, closed loop vs open loop;
 - timing under full CPU load;
 - priority inversion with and without priority inheritance;
-- five fault injections: occlusion, air, runaway, free flow and controller hang.
+- five fault injections: occlusion, air, runaway, free flow and controller hang;
+- start-up with and without fast start, low-rate accuracy after a calibration prime;
+- occlusion release with and without plunger back-off, free flow with and without the clamp;
+- boluses at capped rates and an over-limit request; the command path (27); `test_core` (28).
 
 Each scenario produces a `.report`, a 1 Hz `.csv` and the console output.
 
@@ -247,5 +302,6 @@ How to read the accuracy lines:
 - Replace `dropkit-hwsim` with a real driver: keep the `dk_hw_t` contract and fill it from
   GPIO/PWM and SPI or I²C sensors. On a Raspberry Pi 4, build with `make qnx ARCH=aarch64le`.
 - Move the safety supervisor into its own process and use QNX adaptive partitioning to
-  guarantee its CPU budget.
+  guarantee its CPU budget; give `dropkit-comm` a small partition so a flood of requests cannot
+  starve anything else.
 - Read the QNX docs on resource managers, pulses, and `pthread_mutexattr_setprotocol()`.

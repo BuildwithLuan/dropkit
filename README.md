@@ -3,14 +3,18 @@
 **DropKit is an open reference design for the real-time core of a precision dosing machine:
 an infusion pump, a syringe driver, or the agent-delivery part of an anesthesia workstation.**
 It pushes an exact volume at an exact rate in 0.05 µL steps. It measures what really reaches
-the line with a fused encoder plus flow-sensor estimate. It stops the motor in milliseconds
-when the line is occluded, air gets in, the motor runs away, fluid free-flows, or the controller
-itself hangs.
+the line with a fused encoder plus flow-sensor estimate. It stops the motor when the line is
+occluded, air gets in, the motor runs away, fluid free-flows, or the controller itself hangs.
+After an occlusion it backs the plunger off so the stored pressure does not reach the patient as
+a bolus when the line opens, and on uncontrolled flow it closes a line clamp. Rates and boluses
+are checked against a drug-library entry, commands carry a sequence number and a timestamp, and
+a start-up self-test checks the library CRC and the hardware/software versions.
 
 It runs on **QNX SDP 8.0**. It uses the parts of QNX that make this kind of machine possible:
 a **resource manager** (`/dev/dropkit`), **pulse-driven periodic timers**, **priority-inheriting
-mutexes**, **message-passing priority propagation**, **CPU runmasks**, and **process isolation**
-for an independent **watchdog**.
+mutexes**, **message passing** (`name_attach` / `MsgSend`) with priority propagation, **CPU
+runmasks**, and **process isolation** for an independent **watchdog** and for the
+**communication process**, which can crash and restart while the pump keeps running.
 
 > ⚠️ **NOT A MEDICAL DEVICE.** The pump, flow sensor, pressure sensor and air detector are
 > **simulated** (`dropkit-hwsim`). DropKit is an educational and engineering demo of the
@@ -45,18 +49,20 @@ flowchart LR
   end
   subgraph D["dropkitd"]
     C["control thread<br/>SCHED_FIFO 63<br/>1 ms timer PULSE"]
-    R["/dev/dropkit<br/>resource manager"]
+    N["dropkit-ctl channel<br/>name_attach, validates<br/>seq / age / drug limits"]
     G["logger thread<br/>prio 10, 1 Hz CSV"]
     C <-- "PI mutex" --> G
-    R <-- "PI mutex" --> C
+    N <-- "PI mutex" --> C
   end
+  K["dropkit-comm<br/>owns /dev/dropkit<br/>(separate process)"]
+  K -- "MsgSend" --> N
   W["dropkit-wd<br/>prio 70, 2 ms"]
   SHM[("shared registers<br/>/dropkit_hw")]
   C -- "rate cmd, relay, heartbeat" --> SHM
   SHM -- "encoder, flow, pressure, bubble" --> C
   HW <--> SHM
   W -- "heartbeat stale → open relay" --> SHM
-  U["operator / UI<br/>cat, echo"] -- "open/read/write<br/>(message passing)" --> R
+  U["operator / UI<br/>dropkit-ctl, cat"] -- "open/read/write<br/>(message passing)" --> K
 ```
 
 - **`dropkit-hwsim`** owns the shared register block. It advances the physics every millisecond
@@ -71,8 +77,15 @@ flowchart LR
   4. integrates the programmed volume and closes a PI loop on the volume error;
   5. writes the step rate and the relay state, and bumps the heartbeat.
 - **`/dev/dropkit`** is a QNX resource manager. Any program, or the shell, controls the pump
-  with plain `open/read/write`: `cat /dev/dropkit`, `echo "start 10" > /dev/dropkit`.
+  with plain `open/read/write`: `cat /dev/dropkit`, `dropkit-ctl start 10`.
   Because these are QNX messages, the server thread runs at the client's priority.
+  By default `dropkitd` serves it itself. With `dropkitd -X`, a separate **`dropkit-comm`**
+  process owns `/dev/dropkit` and forwards each request to the controller's `dropkit-ctl`
+  channel with `MsgSend`. All validation stays in the controller; the comm process only carries
+  bytes, so killing it (scenario 27 does `kill -9`) leaves the control loop untouched.
+- **Commands** can be required (`-s`) to carry `@<sequence> <client monotonic ms>`: replayed,
+  out-of-order and stale (> 500 ms) commands are rejected, and `start`/`bolus` are checked
+  against the selected drug-library entry. `dropkit-ctl` adds the envelope.
 - **`dropkit-wd`** is a separate process at priority 70. It watches the controller's heartbeat.
   If the heartbeat goes stale for more than 10 ms while the pump is armed, it opens the motor
   relay. The relay stays latched open until an operator `reset`. A crashed, hung or
@@ -90,6 +103,7 @@ flowchart LR
 | `PTHREAD_PRIO_INHERIT` mutex | `dropkitd.c` `main()`, `-n` switches to `PTHREAD_PRIO_NONE` | Bounds the time the control loop can be blocked by the logger. Scenarios 05 and 06 show the difference. |
 | `SCHED_FIFO` priorities + `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` `dk_thread()`, `dk_set_prio()`, `dk_pin_cpu()` | A rate-monotonic priority plan: hwsim 80 > watchdog 70 > control 63 > load 30 > logger and IO 10. |
 | **Process isolation** + POSIX shared memory | `dropkit_wd.c`, `dk_plat.c` `dk_hw_map()` | The watchdog shares only the register block with the controller. A memory bug or hang in the controller cannot stop the watchdog. |
+| `name_attach` / `name_open` / `MsgSend` / `MsgReply`, `_PULSE_CODE_DISCONNECT` | `dropkitd.c` `msg_thread()`, `dropkit_comm.c` | The communication process is a separate address space. It can be killed and restarted (it reconnects with `name_open`) without touching the control loop. The receiving thread runs at the sender's priority. |
 
 ## Precision measurement: how DropKit knows how much it delivered
 
@@ -104,15 +118,21 @@ which is larger than the signal at 1 mL/h (0.28 µL/s).
 DropKit fuses the two signals:
 
 1. **Auto-zero.** The pump is held off for 2 s before every start. The sensor offset is learned as
-   a time-weighted mean while the true flow is known to be zero. A moving line is refused.
-2. **Gain learning.** After the line-compliance transient (2 s), the ratio of the sensor volume to
-   the encoder volume over a 20 s exponential window estimates the real µL/step (`g_hat`). It only
-   learns at ≥ 3.6 mL/h, where the sensor signal-to-noise ratio is adequate. Below that rate it
-   keeps the gain learned earlier, for example during priming. The gain is a property of the
-   syringe, not of the rate.
-3. **Volume loop.** The delivered volume estimate is encoder steps × nominal µL/step × `g_hat`.
+   a time-weighted mean while the true flow is known to be zero. The two 1 s halves must agree
+   (0.05 µL/s, 0.5 mmHg), so a line that is still draining is refused and the zero is retried.
+2. **Fast start.** A syringe drive has slack (lead-screw backlash, plunger stiction; 15 µL in the
+   model) that moves no fluid. At 1 mL/h that is 54 s of nothing. DropKit drives at 60 mL/h until
+   the line pressure rises 1.5 mmHg (10 ms filter), starts the dose clock there, and counts the
+   fluid already in the line as delivered.
+3. **Gain learning.** Three seconds after the line is live, the ratio of (sensor volume + change of
+   the volume stored in the line's compliance) to encoder volume over a 20 s exponential window
+   estimates the real µL/step (`g_hat`). It learns only at ≥ 10 mL/h: below that, the residual
+   zero error after a 2 s auto-zero (about 0.01 µL/s) would bias the gain by more than 0.3 %.
+   For low rates, run a short **calibration prime** at 20 mL/h first (`-G 20:30`); the gain is a
+   property of the syringe, not of the rate, and is kept.
+4. **Volume loop.** The delivered volume estimate is encoder steps × nominal µL/step × `g_hat`.
    A PI loop drives it onto the programmed volume integral, with the rate capped at +10 %.
-4. **Independent channel.** The raw flow-sensor volume is also integrated on its own. It is
+5. **Independent channel.** The raw flow-sensor volume is also integrated on its own. It is
    checked against the programme to catch faults the encoder cannot see, such as free flow.
 
 The report measures the result against the simulator's ground truth, which the controller never
@@ -124,59 +144,153 @@ short.
 
 | Hazard | Detection (every 1 ms tick) | Action |
 |---|---|---|
-| Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s | Motor rate 0 + relay open **in the same tick**, alarm latched |
-| Air in line | Air detector active ≥ 5 ms | Same |
-| Over-infusion / runaway motor | Fused volume > programme + (2 % + 5 µL), or sensor volume > programme + 2× that | Same |
-| Free flow | Flow sensor > 1.5 µL/s while the pump is not driving (after 3 s settle); auto-zero refuses a moving line and alarms after 5 s. While the pump runs, the independent sensor-volume check catches it as OVER_INFUSION | Same |
-| Under-infusion | Sensor volume < 50 % of the programme after 30 s | Same |
+| Downstream occlusion | Pressure > 300 mmHg, **or** an early mismatch: the encoder volume moves while the flow sensor sees < 25 % of it over 1 s | Forward drive stopped **in the same tick**, alarm latched. Then the plunger backs off by the volume stored in the line (pressure rise × the set's nominal compliance), so the line holds no pressure when it opens |
+| Air in line | Air detector active ≥ 5 ms | Motor stopped, line clamp closed |
+| Over-infusion / runaway motor | Fused volume > programme + (2 % + 5 µL), or sensor volume > programme + 2× that | Motor stopped, line clamp closed (the motor alone cannot stop a siphon) |
+| Free flow | Flow sensor > 1.5 µL/s while the pump is not driving (after 3 s settle); auto-zero refuses a moving line. While the pump runs, the independent sensor-volume check catches it as OVER_INFUSION | Motor stopped, line clamp closed |
+| Under-infusion / no line | Sensor volume < 50 % of the programme after 30 s; or no pressure after 60 µL of fast start | Motor stopped |
+| Programming error | Rate above the drug's limit, bolus above its limit or for a no-bolus entry | Command rejected (`EPERM`); a bolus always runs at the entry's bolus rate (slow-push cap) |
+| Bad command | Replayed/out-of-order sequence number, timestamp > 500 ms old or in the future, no envelope in strict mode | Command rejected (`EALREADY`, `ETIMEDOUT`, `EACCES`) |
+| Corrupted library or mismatched parts | Start-up self-test: drug-library CRC against the release value, hardware protocol version, hwsim software version | `start` refused (`EIO`) |
 | Timing failure | 3 consecutive ticks later than 1.5 × period (`-T n`; `-T 0` disables it for emulated targets) | Same |
-| Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms (`-t us`) | Watchdog opens the relay. The controller latches WATCHDOG when it resumes. |
+| Controller hang or crash | `dropkit-wd`: heartbeat stale > 10 ms (`-t us`) | Watchdog opens the relay and closes the clamp. The controller latches WATCHDOG when it resumes. |
 
 Alarms latch. `reset` is refused while the physical cause (the injected fault) is still present.
 
 ## Results
 
-Measured on QNX 8.0 by `scripts/run_demo.sh`.
-
 <!-- RESULTS:BEGIN -->
-**Reference run:** [`results/qnx800-qemu-tcg-run3/`](results/qnx800-qemu-tcg-run3/). The target is
-QNX 8.0.0 x86_64 on QEMU **without KVM** (pure emulation), 4 vCPUs. The repo holds the full
-serial console log, the `make qnx` log, and `uname`/`pidin info`.
+Measured by `scripts/run_demo.sh`.
+
+### On QNX 8.0 (reference run 4)
+
+[`results/qnx800-qemu-tcg-run4/`](results/qnx800-qemu-tcg-run4/): QNX 8.0.0 x86_64 on QEMU
+**without KVM** (pure emulation), 4 vCPUs, one boot. The folder holds the serial console log
+(every report), the `make qnx` log and the host test output. Ground truth comes from the
+simulated plant, which the controller never reads.
 
 | Scenario on QNX 8.0 | Result |
 |---|---|
-| Timing guard, default threshold | Emulated timebase stalls up to 102 ms → TIMING alarm, pump stopped at 0.98 s |
-| Volume error 10 mL/h, open loop | −1.50 % (the 1.5 % undersized syringe, uncorrected) |
-| Volume error 10 mL/h, closed loop | +0.58 % (trumpet 31 s window: +0.67 … +0.74 %) |
-| Volume error 100 mL/h, closed loop | **+0.057 %** (learned syringe gain 0.98404 vs true 0.985) |
-| Same, with all CPUs loaded at lower priority | +0.58 %, no alarm |
-| Occlusion → motor stopped | **1.30 s** (step/flow mismatch, before pressure builds up) |
-| Air in line → motor stopped | **4.0 ms** |
-| Runaway motor → motor stopped | **119 ms** |
-| Free flow while running → motor stopped | 2.61 s (independent sensor channel) |
-| Controller hang → watchdog opens relay | **14.6 ms** after the last heartbeat |
+| 00 Timing guard, default threshold | Emulated timebase stalls up to 53 ms → TIMING alarm at 0.36 s, forward drive off 0.8 ms later |
+| 01 / 02 Dose error 10 mL/h, 60 s, closed / open loop | **−0.03 %** / −1.87 % (learned gain 0.98383, true 0.985) |
+| 03 Dose error 100 mL/h, 60 s, closed loop | −0.29 % (gain 0.98434) |
+| 04 Same as 01 with all CPUs loaded at lower priority | +0.09 %, no alarm |
+| 12 / 13 Start-up 1 mL/h, fast start / plain | 10 s mean within ±5 % at 18 s / 66 s after motor start; dose error −1.5 % (40 s) / **−63 %** (90 s) |
+| 14–17 Low rate after a 30 s calibration prime, 120 s | 0.5 mL/h +1.00 %, 1 mL/h +0.76 %, 2 mL/h +0.41 %, 5 mL/h +0.04 % |
+| 14–17 Worst 30 s block (first block includes start-up) | 0.5: −10.9 … +1.1 %; 1: −1.7 … +0.6 %; 2: −0.7 … +0.2 %; 5: −0.3 … +0.0 % |
+| 07 Occlusion, 10 mL/h | onset → alarm **1.34 s** (step/flow mismatch, before the pressure limit); alarm → forward drive off **0.8 ms** |
+| 18 / 19 Occlusion 100 mL/h at 15 s, line released at 22 s (≈ 5.6 s after the alarm) | bolus on release **2.4 µL** with plunger back-off / **65.8 µL** without |
+| 20 / 21 Same at 10 mL/h | 0.2 µL / 6.6 µL |
+| 08 Air in line | onset → alarm **5.1 ms**, drive off 0.9 ms later |
+| 09 Runaway motor | onset → alarm **114 ms**, drive off 3.1 ms later |
+| 10 / 22 / 23 Free flow while infusing | alarm after 3.0–3.1 s; reaching the line after the alarm: **0.00 µL** with the clamp, **122.3 µL** without (−K) |
+| 11 Controller hang | watchdog opens the relay **12.95 ms** after the last heartbeat |
+| 24 Bolus 1 mL, `generic` (200 mL/h) | 18.0 s, 1000.9 µL above basal (+0.09 %), effective 200.2 mL/h |
+| 25 Bolus 1 mL, `slowpush_demo` (capped at 60 mL/h) | @@RUN4B@@ |
+| 26 Bolus 2 mL on `slowpush_demo` (limit 1 mL) | rejected (`EPERM`) |
+| 27 Command path, separate `dropkit-comm` | stale (5 s) → `ETIMEDOUT`, replayed sequence → `EALREADY`, no envelope → `EACCES`, over drug limit (bolus 2 mL, start 150 mL/h) → `EPERM`, drug change while running → `EBUSY`; `kill -9 dropkit-comm` while infusing: pump stayed RUNNING with no alarm, a restarted comm process reconnected |
+| 28 `test_core` on the target | all tests passed; output identical to the host |
+| Every scenario | start-up self-test passed (library CRC 0xA258C16A, protocol 3, sw 1.2.0) |
 
-Deterministic host tests (`make test`, same core code):
+The occlusion time is split into two parts. **Onset → alarm** runs from the moment the simulated
+line closes to the alarm latching. **Alarm → drive off** runs from the latch to the virtual motor
+seeing a non-forward command. The 1.3 s is detection; stopping takes about a millisecond.
 
-| Rate | Open loop | Closed loop |
-|---|---|---|
-| 1 mL/h | −1.51 % | −0.25 % |
-| 10 mL/h | −1.50 % | −0.26 % |
-| 100 mL/h | −1.50 % | +0.01 % |
+**What emulation cannot show.** Under QEMU TCG the 1 ms loop sees deviations of tens to hundreds
+of milliseconds (every report lists them). Those numbers describe the emulator, not QNX. The
+priority-inversion pair (05 with inheritance: max 30.1 ms; 06 without: max 14.5 ms) is
+inconclusive for the same reason, and the result is the wrong way round. DropKit's own guards
+flagged the untrustworthy timebase. Scenario 00 refused to dose. In scenario 25 a 324 ms stall
+of the whole VM tripped the watchdog. Run `scripts/run_demo.sh` on KVM or a Raspberry Pi 4 to
+measure real QNX jitter and the priority-inheritance effect.
 
-Detection on the host: occlusion 1.34 s, air 4 ms, runaway 134 ms, idle free flow 201 ms;
-1.000 mL VTBI delivered 999.58 µL.
+Earlier runs: `results/qnx800-qemu-tcg-run1/` (every scenario stopped by the timing guard),
+`run2/`, `run3/` (v3 code, before the v4 features).
 
-**What emulation cannot show.** Under QEMU TCG, the 1 ms loop sees interval deviations of tens
-of milliseconds. Those numbers describe the emulator, not QNX. The priority-inversion pair
-(scenarios 05 and 06) is inconclusive for the same reason. DropKit's own guards flagged the
-untrustworthy timebase: the default timing guard refused to run the pump in scenario 00. Run
-`scripts/run_demo.sh` on KVM or on a Raspberry Pi 4 to measure real QNX jitter and the
-priority-inheritance effect.
+### Deterministic tests (`make test`, same core code, simulated ground truth)
 
-Earlier runs are in `results/qnx800-qemu-tcg-run1/` (every scenario stopped by the timing guard)
-and `results/qnx800-qemu-tcg-run2/`.
+`tests/test_core.c` drives the controller against the plant model tick by tick, with no OS
+timing involved. It runs on the host and, as scenario 28, on the QNX target. Output:
+[`results/qnx800-qemu-tcg-run4/results-host-test-v4.txt`](results/qnx800-qemu-tcg-run4/).
+
+Volume error over 300 s after 20 s settling. "Closed + cal" runs a 30 s calibration prime at
+20 mL/h first, with the same syringe.
+
+| Rate | Open loop | Closed loop | Closed + cal | Worst 30 s window (closed + cal) |
+|---|---|---|---|---|
+| 0.5 mL/h | −1.26 % | −1.26 % | −0.11 % | −0.37 … +1.25 % |
+| 1 mL/h | −1.43 % | −1.43 % | −0.13 % | −0.20 … +0.30 % |
+| 2 mL/h | −1.46 % | −1.46 % | +0.09 % | +0.05 … +0.30 % |
+| 5 mL/h | −1.49 % | −1.49 % | +0.01 % | −0.00 … +0.10 % |
+| 10 mL/h | −1.50 % | +0.02 % | +0.30 % | +0.23 … +0.39 % |
+| 100 mL/h | −1.50 % | −0.03 % | +0.07 % | +0.06 … +0.07 % |
+
+Below 10 mL/h the closed loop does not learn the gain (see above), so without a calibration
+prime it is no better than open loop. Across 10 random seeds, closed loop without calibration:
+10 mL/h mean +0.04 %, sd 0.21 %, worst 0.39 %; 100 mL/h mean +0.00 %, sd 0.02 %, worst 0.04 %.
+The 2 s sensor zero sets this limit.
+
+| Start-up (slack 15 µL) | First 0.5 µL out | 10 s mean within ±5 % | Dose error of a 60 s infusion |
+|---|---|---|---|
+| 1 mL/h, fast start | 2 s | 18 s | −2.04 % |
+| 1 mL/h, plain start | 58 s | 66 s | **−91.7 %** |
+| 10 mL/h, fast start | 2 s | 13 s | −0.04 % |
+| 10 mL/h, plain start | 7 s | 17 s | −9.20 % |
+| 100 mL/h, fast start | 2 s | 12 s | −0.23 % |
+
+Times count from motor start; the 2 s auto-zero comes before. The 10 s window makes 10 s the
+shortest possible value.
+
+| Occlusion, released 5 s after the alarm | Onset → alarm | Volume in the line at the alarm | Bolus when the line opens |
+|---|---|---|---|
+| 100 mL/h, plunger back-off | 1.37 s | 65.9 µL (132 mmHg) | **2.3 µL** |
+| 100 mL/h, no back-off | 1.37 s | 65.9 µL | 65.8 µL |
+| 100 mL/h, back-off, real line 30 % softer than assumed | 1.36 s | 74.5 µL | 19.0 µL |
+| 10 mL/h, back-off / no back-off | 1.35 s | 6.6 µL | 0.2 µL / 6.6 µL |
+
+Free flow (5 µL/s siphon) while infusing 10 mL/h: OVER_INFUSION after 3.38 s; 25.8 µL reached
+the line before the alarm. In the 20 s after the alarm: **0.0 µL with the clamp, 102.5 µL
+without**. Idle pump: FREE_FLOW after 0.20 s.
+
+Bolus on a 10 mL/h basal: `generic` 1.00 mL at 200 mL/h took 18.0 s, 997.0 µL above basal
+(−0.30 %); `slowpush_demo` 1.00 mL at its 60 mL/h cap took 60.0 s, 1002.6 µL (+0.26 %).
+Rejected: `slowpush_demo` 2.0 mL (limit 1.0), `nobolus_demo` any bolus, `generic` 300 mL/h
+(limit 200). Commands: replay, out-of-order, 708 ms old, from the future, and unenveloped
+commands were all rejected; a valid command after them was accepted. A table with one limit
+changed by 1 mL/h fails the CRC self-test.
+
+Other faults at 10 mL/h: occlusion 1.37 s, air 4 ms, runaway 131 ms. A 1.000 mL VTBI at
+100 mL/h delivered 998.56 µL (−0.14 %).
 <!-- RESULTS:END -->
+
+## Limitations, and what is built versus design-only
+
+Built and measured: everything in the tables above, on the simulated pump. Not built, or only
+partly:
+
+- **Hardware.** Motor, encoder, flow and pressure sensors, air detector and line clamp are a
+  numerical model (`dk_plant.c`). Its parameters (1.5 % syringe error, 15 µL slack, 0.5 µL/mmHg
+  compliance, 2 mmHg per µL/s line resistance, sensor noise) are plausible orders of magnitude,
+  not measurements of a real set.
+- **Timing.** The QNX runs are on QEMU without KVM. Jitter, deadline misses and the
+  priority-inheritance comparison there describe the emulator. Real-hardware timing is not
+  measured.
+- **Drug library.** Three illustrative entries compiled into the binary. The CRC detects a
+  corrupted table; it does not authenticate one. No library editor, versioning or soft limits.
+- **Commands.** The envelope stops replayed, reordered and stale commands from a client on the
+  same node (shared monotonic clock). There is no authentication or encryption, and no network
+  path.
+- **Communication process.** `dropkit-comm` exists on QNX only; the host build uses an
+  in-process FIFO.
+- **Free flow while infusing** is caught by the volume channel after about 3 s. A faster
+  flow-versus-steps detector was not built: it falsely alarms when the line relaxes after a
+  bolus unless the compliance is known well.
+- **Plunger back-off** uses the set's nominal compliance. A line 30 % softer than assumed still
+  releases 19 µL at 100 mL/h.
+- **Low rates** need the calibration prime; without it they carry the syringe error (≈ −1.5 %).
+- **Watchdog** is a separate process on the same CPU, not an independent hardware watchdog.
+- **Process.** No IEC 62304 lifecycle, hazard analysis or verification against IEC 60601-2-24
+  (trumpet windows here are seconds, not minutes).
 
 ## Build and run
 
@@ -190,7 +304,8 @@ and `results/qnx800-qemu-tcg-run2/`.
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh          # sets QNX_HOST / QNX_TARGET and puts qcc on PATH
-make qnx                               # → build/qnx-x86_64/{dropkitd,dropkit-hwsim,dropkit-wd,dropkit-load}
+make qnx                               # → build/qnx-x86_64/{dropkitd,dropkit-hwsim,dropkit-wd,dropkit-load,
+                                       #    dropkit-comm,dropkit-ctl,test_core}
 make qnx ARCH=aarch64le                # → Raspberry Pi 4 / ARM64 targets
 ```
 
@@ -202,24 +317,35 @@ image made by `mkqnximage --type=qemu --ssh-ident=none`. Then run as root:
 ```sh
 ./dropkit-hwsim &          # virtual pump + sensors (owns /dropkit_hw)
 ./dropkit-wd &             # independent watchdog
-./dropkitd &               # controller + /dev/dropkit
+./dropkitd -s -X &         # controller; strict commands; no /dev/dropkit of its own
+./dropkit-comm &           # separate process that owns /dev/dropkit
 
-cat /dev/dropkit                      # status
-echo "start 10 5"  > /dev/dropkit     # 10 mL/h, stop after 5 mL (VTBI)
-echo "fault occlusion" > /dev/dropkit # clamp the simulated line → OCCLUSION alarm
-echo "fault clear" > /dev/dropkit
-echo "reset" > /dev/dropkit
-echo "hang 300" > /dev/dropkit        # freeze the control loop 300 ms → watchdog cuts the relay
+./dropkit-ctl status                  # same as: cat /dev/dropkit
+./dropkit-ctl drug slowpush_demo      # select a drug-library entry (pump idle)
+./dropkit-ctl start 10 5              # 10 mL/h, stop after 5 mL (VTBI)
+./dropkit-ctl bolus 0.5               # bolus at the entry's capped bolus rate
+./dropkit-ctl -a 5000 stop            # 5 s old → rejected (ETIMEDOUT)
+./dropkit-ctl -s 1 stop               # old sequence number → rejected (EALREADY)
+./dropkit-ctl fault occlusion         # clamp the simulated line → OCCLUSION alarm, plunger backs off
+./dropkit-ctl fault clear ; ./dropkit-ctl reset
+./dropkit-ctl hang 300                # freeze the control loop 300 ms → watchdog cuts the relay
 ```
 
-Commands: `start <mL/h> [VTBI mL]`, `stop`, `reset`,
+Without `-s`, plain `echo "start 10" > /dev/dropkit` also works; without `-X`, `dropkitd` serves
+`/dev/dropkit` itself and `dropkit-comm` is not needed.
+
+Commands: `start <mL/h> [VTBI mL]`, `stop`, `reset`, `drug <name>`, `bolus <mL>`,
 `fault occlusion|air|freeflow|runaway|clear`, `hang <ms>`, `loop open|closed`.
+Useful `dropkitd` options: `-d drug`, `-s`, `-A ms`, `-X`, `-Z` (no fast start), `-B` (no
+plunger back-off), `-K` (no clamp), and for scripted runs `-t s -r mL/h -G mL/h:s -f fault@s
+-C s -b mL@s -H ms@s`. `dropkitd -h` lists them all.
 
 ### Reproduce all measurements
 
 ```sh
 sh scripts/run_demo.sh ./ ./results/my-run 60     # bin dir, output dir, seconds per accuracy run
 cat ./results/my-run/summary.txt
+DK_ONLY="18 19" sh scripts/run_demo.sh ./ ./results/occl 60   # only some scenarios
 
 # On an emulated target (QEMU without KVM), the timebase stalls for tens of ms. Keep scenario 00
 # as the demonstration of the timing guard, and relax the guards for the others:
@@ -239,11 +365,15 @@ manager. Their timing numbers mean nothing without an RTOS, which is the point.
 
 ```
 src/core/   dk_ctrl.[ch]   controller, sensor fusion, safety supervisor (pure C, OS-free)
-            dk_plant.[ch]  simulated syringe, line, sensors
-            dk_stats.[ch]  jitter histogram, trumpet analysis
+            dk_cmd.[ch]    drug library (illustrative values), command envelope, self-test
+            dk_plant.[ch]  simulated syringe, slack, line, clamp, sensors
+            dk_stats.[ch]  jitter histogram, trumpet analysis, steady-flow time
             dk_hw.h        shared register block layout
 src/app/    dk_plat.[ch]   QNX platform layer (pulse timer, ClockCycles, runmask) + POSIX fallback
-            dropkitd.c     controller process + /dev/dropkit resource manager
+            dropkitd.c     controller process, /dev/dropkit resource manager, dropkit-ctl channel
+            dropkit_comm.c separate communication process (QNX)
+            dropkit_ctl.c  command-line client (adds sequence number + timestamp)
+            dk_msg.h       comm ↔ controller message format
             dropkit_hwsim.c, dropkit_wd.c, dropkit_load.c
 tests/      test_core.c    deterministic closed-loop tests
 scripts/    run_demo.sh    scenario runner for the QNX target
