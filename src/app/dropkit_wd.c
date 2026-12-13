@@ -43,10 +43,11 @@ int main(int argc, char **argv)
         uint64_t age = now - last_change;
         if (hw->wd_armed && hw->pump_enable && age > (uint64_t)limit_us * 1000ull) {
             __atomic_store_n(&hw->pump_enable, 0, __ATOMIC_RELEASE);   /* open the relay */
+            hw->clamp_closed = 1;                                       /* and close the line clamp */
             hw->wd_stale_ns = age;
             hw->wd_trip_ns = now;
             hw->wd_tripped = 1;
-            printf("dropkit-wd: controller heartbeat stale for %.2f ms -> MOTOR RELAY OPENED\n", age / 1e6);
+            printf("dropkit-wd: controller heartbeat stale for %.2f ms -> MOTOR RELAY OPENED, LINE CLAMPED\n", age / 1e6);
             fflush(stdout);
         }
     }

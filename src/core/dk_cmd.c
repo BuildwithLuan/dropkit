@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "dk_cmd.h"
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+/* ILLUSTRATIVE DEMO VALUES - not clinical guidance. They only show that a slow-push
+ * drug gets a capped bolus rate while a fast-push entry does not. Rates are kept
+ * <= 400 mL/h in total because the simulated catheter (2 mmHg per uL/s) would
+ * otherwise reach the 300 mmHg occlusion limit. */
+const dk_drug_t dk_drug_lib[] = {
+    /* name              max rate  max bolus  bolus rate (mL/h) */
+    { "generic",            200.0,    2.0,      200.0 },  /* 1 mL bolus in 18 s            */
+    { "slowpush_demo",      100.0,    1.0,       60.0 },  /* 1 mL bolus takes 60 s          */
+    { "nobolus_demo",        10.0,    0.0,        0.0 },  /* continuous only                */
+};
+const unsigned dk_drug_lib_n = sizeof dk_drug_lib / sizeof dk_drug_lib[0];
+
+uint32_t dk_crc32(const void *buf, unsigned len, uint32_t crc)
+{
+    const uint8_t *p = buf;
+    crc = ~crc;
+    while (len--) {
+        crc ^= *p++;
+        for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+
+/* CRC over the numeric limits and names (not pointers), so it is stable across builds. */
+uint32_t dk_drug_table_crc(const dk_drug_t *tab, unsigned n)
+{
+    uint32_t c = 0;
+    for (unsigned i = 0; i < n; i++) {
+        const dk_drug_t *d = &tab[i];
+        c = dk_crc32(d->name, (unsigned)strlen(d->name), c);
+        int32_t v[3] = { (int32_t)(d->max_rate_ml_h * 1000), (int32_t)(d->max_bolus_ml * 1000), (int32_t)(d->bolus_rate_ml_h * 1000) };
+        c = dk_crc32(v, sizeof v, c);
+    }
+    return c;
+}
+uint32_t dk_drug_lib_crc(void) { return dk_drug_table_crc(dk_drug_lib, dk_drug_lib_n); }
+
+int dk_selftest(char *msg, unsigned n, const char *hw_version, uint32_t hw_proto)
+{
+    uint32_t crc = dk_drug_lib_crc();
+    if (crc != DK_DRUG_LIB_CRC) { snprintf(msg, n, "drug library CRC 0x%08X != expected 0x%08X", crc, DK_DRUG_LIB_CRC); return 1; }
+    if (hw_proto != DK_PROTO_VERSION) { snprintf(msg, n, "hardware protocol %u != %u", hw_proto, DK_PROTO_VERSION); return 2; }
+    if (!hw_version || strncmp(hw_version, DK_SW_VERSION, strlen(DK_SW_VERSION)) != 0) {
+        snprintf(msg, n, "hwsim version '%.15s' != controller %s", hw_version ? hw_version : "", DK_SW_VERSION); return 3;
+    }
+    snprintf(msg, n, "ok: sw %s, protocol %u, drug library %u entries CRC 0x%08X", DK_SW_VERSION, hw_proto, dk_drug_lib_n, crc);
+    return 0;
+}
+
+const dk_drug_t *dk_drug_find(const char *name)
+{
+    for (unsigned i = 0; i < dk_drug_lib_n; i++)
+        if (!strcmp(dk_drug_lib[i].name, name)) return &dk_drug_lib[i];
+    return NULL;
+}
+
+int dk_drug_check_rate(const dk_drug_t *d, double r) { return !(r > 0 && r <= d->max_rate_ml_h); }
+int dk_drug_check_bolus(const dk_drug_t *d, double ml) { return !(ml > 0 && d->max_bolus_ml > 0 && ml <= d->max_bolus_ml); }
+
+int dk_cmd_unwrap(dk_seq_t *s, char *line, uint64_t now_ms, char **body)
+{
+    while (*line == ' ' || *line == '\t') line++;
+    if (*line != '@') {
+        if (s->strict) return EACCES;
+        *body = line; return 0;
+    }
+    char *end;
+    uint64_t seq = strtoull(line + 1, &end, 10);
+    if (end == line + 1) return EINVAL;
+    char *p = end;
+    uint64_t ts = strtoull(p, &end, 10);
+    if (end == p) return EINVAL;
+    if (seq <= s->last_seq) { s->rejected_order++; return EALREADY; }
+    int64_t age = (int64_t)now_ms - (int64_t)ts;
+    if (age < -100 || age > (int64_t)s->max_age_ms) { s->rejected_stale++; return ETIMEDOUT; }
+    s->last_seq = seq;
+    while (*end == ' ') end++;
+    *body = end;
+    return 0;
+}

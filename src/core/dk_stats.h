@@ -29,4 +29,7 @@ typedef struct {
 void dk_trumpet_init(dk_trumpet_t *t, double rate_ul_s);
 void dk_trumpet_add(dk_trumpet_t *t, double ul_this_second);
 void dk_trumpet_print(FILE *f, const dk_trumpet_t *t, int skip_s);
+/* Seconds from motor start until the trailing `win`-second mean flow is within
+ * +/- tol_pct of the programmed rate (-1 if never). */
+int dk_trumpet_steady_s(const dk_trumpet_t *t, int win, double tol_pct);
 #endif

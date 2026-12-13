@@ -13,7 +13,7 @@ typedef enum {
 
 typedef struct {               /* what the controller can sense in one tick */
     double   dt;               /* seconds since previous tick (measured)    */
-    uint64_t encoder;          /* motor encoder, absolute                    */
+    int64_t  encoder;          /* motor encoder, absolute (signed)           */
     double   flow;             /* flow sensor, uL/s                          */
     double   pressure;         /* mmHg                                       */
     int      bubble;
@@ -23,29 +23,43 @@ typedef struct {               /* what the controller can sense in one tick */
 
 typedef struct {
     /* settings */
-    double rate_ul_s;          /* programmed rate */
+    double rate_ul_s;          /* programmed basal rate */
     double vtbi_ul;            /* volume to be infused (0 = unlimited) */
-    int    closed_loop;        /* 1: fuse flow sensor to correct syringe error */
+    int    closed_loop;        /* fuse flow sensor to correct syringe error */
+    int    fast_start;         /* take up drive slack quickly until the line pressurises */
+    int    relief;             /* back the plunger off on occlusion (post-occlusion bolus reduction) */
+    int    clamp_on_alarm;     /* close the line clamp on uncommanded-flow alarms */
     double p_occl;             /* mmHg occlusion limit */
+    double compliance_nom;     /* uL/mmHg, known for the loaded syringe/set (relief volume) */
     int    timing_alarm_n;     /* consecutive late ticks that trip TIMING (0 = off) */
     /* state */
     dk_state_t state;
     dk_alarm_t alarm;
     double   t_run;            /* s in RUNNING */
     double   t_state;
-    uint64_t enc0, enc_last;
-    double   zero_sum, zero_t; long zero_n; double offset;
-    double   cmd_ul;           /* ideal programmed volume so far */
+    int64_t  enc_last;
+    double   zero_sum, zero_sum2, zero_t, p_sum, p_sum2; long zero_n; int zero_retries; double offset, p0;
+    double   p_filt;           /* low-pass pressure (50 ms) */
+    double   p_gain_prev;      /* p_filt at the previous running tick (gain estimator) */
+    double   p_fast;           /* low-pass pressure (10 ms), line-contact detection */
+    int      line_live;        /* fluid is moving / line pressurised */
+    double   prime_ul;         /* volume pushed during fast start */
+    double   live_t;           /* t_run when the line became live */
+    double   cmd_ul;           /* ideal programmed volume so far (basal + bolus) */
     double   est_ul;           /* fused estimate of delivered volume */
     double   sens_ul;          /* flow-sensor-only integrated volume (independent channel) */
+    double   sens_live_ul, cmd_live_ul;
     double   g_hat;            /* estimated real/nominal syringe gain */
-    double   win_step, win_sens; /* exponentially weighted volumes for g_hat */
-    double   fast_step, fast_sens; /* 1 s windows for mismatch detection */
+    double   win_step, win_sens;
+    double   fast_step, fast_sens;
     double   integ;
     int      bubble_run, freeflow_run, late_run;
+    double   bolus_left_ul, bolus_rate_ul_s, bolus_given_ul;
+    double   relief_left_ul;
     double   out_rate_ul_s;
     int64_t  out_msps;
     int      out_enable;
+    int      out_clamp;
     double   alarm_t;          /* t_run when the alarm latched */
 } dk_ctrl_t;
 
@@ -53,7 +67,8 @@ void dk_ctrl_init(dk_ctrl_t *c);
 void dk_ctrl_start(dk_ctrl_t *c, double rate_ml_h, double vtbi_ml);
 void dk_ctrl_stop(dk_ctrl_t *c);
 void dk_ctrl_reset(dk_ctrl_t *c);
-/* One control period. Writes c->out_msps / c->out_enable. */
+int  dk_ctrl_bolus(dk_ctrl_t *c, double ml, double rate_ml_h);   /* 0 ok */
+/* One control period. Writes c->out_msps / out_enable / out_clamp. */
 void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in);
 const char *dk_state_name(dk_state_t s);
 const char *dk_alarm_name(dk_alarm_t a);

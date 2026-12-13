@@ -11,8 +11,10 @@ void dk_plant_init(dk_plant_t *p, uint64_t seed)
 {
     *p = (dk_plant_t){0};
     p->gain_true    = 0.985;  /* syringe 1.5 % smaller than its label: a real-world tolerance */
-    p->compliance   = 0.10;   /* uL/mmHg */
+    p->compliance   = 0.50;   /* uL/mmHg: 50 mL syringe + extension line (order of magnitude) */
     p->resistance   = 2.0;    /* mmHg/(uL/s): ~6 mmHg at 10 mL/h, ~56 mmHg at 100 mL/h */
+    p->slack_max    = 15.0;   /* uL of drive slack before the plunger moves fluid */
+    p->slack_ul     = p->slack_max;
     p->flow_noise   = 0.30;   /* uL/s per 1 ms sample (thermal MEMS flow sensor class) */
     p->flow_offset  = 0.04;   /* uL/s */
     p->offset_drift = 0.0002; /* uL/s per s */
@@ -22,26 +24,40 @@ void dk_plant_init(dk_plant_t *p, uint64_t seed)
 
 void dk_plant_inject_air(dk_plant_t *p, double ul) { p->air_left_ul += ul; }
 
-void dk_plant_step(dk_plant_t *p, double dt, int64_t rate_msps, int enable, uint32_t faults)
+void dk_plant_step(dk_plant_t *p, double dt, int64_t rate_msps, int enable, uint32_t faults, int clamp)
 {
     /* 1. stepper driver: phase accumulator turns a rate into whole microsteps */
     int64_t steps = 0;
     if (enable) {
-        if (faults & DK_FAULT_RUNAWAY) rate_msps = 1111111; /* broken driver ignores commands: full speed, 200 mL/h */
+        if (faults & DK_FAULT_RUNAWAY) rate_msps = 1111111; /* broken driver ignores commands: 200 mL/h */
+        if (rate_msps >  DK_MOTOR_MAX_MSPS) rate_msps =  DK_MOTOR_MAX_MSPS;
+        if (rate_msps < -DK_MOTOR_MAX_MSPS) rate_msps = -DK_MOTOR_MAX_MSPS;
         p->step_acc_milli += (int64_t)llround((double)rate_msps * dt);
-        steps = p->step_acc_milli / 1000;
+        steps = p->step_acc_milli / 1000;          /* truncates toward zero for both signs */
         p->step_acc_milli -= steps * 1000;
-        if (steps < 0) steps = 0;                            /* no retraction in this model */
     } else {
         p->step_acc_milli = 0;
     }
-    p->steps += (uint64_t)steps;
+    p->steps += steps;
 
-    /* 2. fluid line: syringe pushes into a compliant line drained through a resistance */
-    p->stored_ul += (double)steps * DK_UL_PER_STEP_NOM * p->gain_true;
+    /* 2. plunger: slack first, then fluid */
+    double v = (double)steps * DK_UL_PER_STEP_NOM * p->gain_true;
+    if (v > 0) {
+        double take = v < p->slack_ul ? v : p->slack_ul;
+        p->slack_ul -= take; v -= take;
+        p->stored_ul += v;
+    } else if (v < 0) {                     /* retraction: relieve stored volume, then open slack */
+        double back = -v;
+        double rel = back < p->stored_ul ? back : (p->stored_ul > 0 ? p->stored_ul : 0);
+        p->stored_ul -= rel; back -= rel;
+        p->slack_ul += back;
+        if (p->slack_ul > p->slack_max) p->slack_ul = p->slack_max;
+    }
+
+    /* 3. fluid line: compliant line drained through a resistance */
     p->pressure = p->stored_ul / p->compliance;
     double r = (faults & DK_FAULT_OCCLUSION) ? p->resistance * 2000.0 : p->resistance;
-    double out = (p->pressure / r) * dt;
+    double out = clamp ? 0.0 : (p->pressure / r) * dt;
     if (out > p->stored_ul) out = p->stored_ul;
     if (out < 0) out = 0;
     p->stored_ul -= out;
@@ -51,12 +67,11 @@ void dk_plant_step(dk_plant_t *p, double dt, int64_t rate_msps, int enable, uint
     if (p->air_left_ul > 0) {             /* air passes the sensor instead of liquid */
         double a = out < p->air_left_ul ? out : p->air_left_ul;
         p->air_left_ul -= a; liquid -= a; p->bubble = 1;
-        if (out == 0) p->bubble = 1;
     }
-    if (faults & DK_FAULT_FREEFLOW) liquid += 5.0 * dt;      /* siphon: 18 mL/h uncontrolled */
+    if ((faults & DK_FAULT_FREEFLOW) && !clamp) liquid += 5.0 * dt;  /* siphon: 18 mL/h uncontrolled */
     p->delivered_ul += liquid;
 
-    /* 3. sensors */
+    /* 4. sensors */
     p->flow_offset += p->offset_drift * dt * (dk_gauss(&p->rng) > 0 ? 1 : -1);
     double f = liquid / dt;
     if (p->bubble) f = 0.0;               /* thermal sensor sees air: no liquid signal */

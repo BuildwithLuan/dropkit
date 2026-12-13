@@ -2,6 +2,7 @@
 #include "dk_stats.h"
 #include <string.h>
 #include <stdlib.h>
+#include <math.h>
 
 void dk_jitter_init(dk_jitter_t *j) { memset(j, 0, sizeof *j); j->min_ns = INT64_MAX; j->max_ns = INT64_MIN; }
 
@@ -70,4 +71,27 @@ void dk_trumpet_print(FILE *f, const dk_trumpet_t *t, int skip)
         }
         fprintf(f, "accuracy.trumpet_%02ds    min %+7.3f %%  max %+7.3f %%\n", w, lo, hi);
     }
+    /* non-overlapping 30 s blocks (short-term flow fluctuation) */
+    if (m >= 30 && t->rate_ul_s > 0) {
+        double lo = 1e9, hi = -1e9; int nb = 0;
+        for (int s = skip; s + 30 <= t->n; s += 30, nb++) {
+            double v = 0;
+            for (int i = s; i < s + 30; i++) v += t->per_s[i];
+            double e = 100.0 * (v / 30 - t->rate_ul_s) / t->rate_ul_s;
+            if (e < lo) lo = e;
+            if (e > hi) hi = e;
+        }
+        fprintf(f, "accuracy.block30s       min %+7.3f %%  max %+7.3f %%  (%d blocks)\n", lo, hi, nb);
+    }
+}
+
+int dk_trumpet_steady_s(const dk_trumpet_t *t, int win, double tol)
+{
+    if (t->rate_ul_s <= 0) return -1;
+    for (int end = win; end <= t->n; end++) {
+        double v = 0;
+        for (int i = end - win; i < end; i++) v += t->per_s[i];
+        if (fabs(100.0 * (v / win - t->rate_ul_s) / t->rate_ul_s) <= tol) return end;
+    }
+    return -1;
 }

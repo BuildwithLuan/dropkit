@@ -6,6 +6,8 @@
  * NOT A MEDICAL DEVICE. */
 #include "dk_plat.h"
 #include "dk_plant.h"
+#include "dk_cmd.h"
+#include <string.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,13 +35,14 @@ int main(int argc, char **argv)
     if (!hw) return 1;
     dk_plant_t pl; dk_plant_init(&pl, seed); pl.gain_true = gain;
     hw->gain_true = gain;
+    strncpy(hw->hwsim_version, DK_SW_VERSION, sizeof hw->hwsim_version - 1);
     dk_set_prio(prio); dk_pin_cpu(cpu);
     dk_timer_t tm;
     if (dk_timer_start(&tm, period_us * 1000L, prio)) return 1;
-    printf("dropkit-hwsim: virtual pump online (%s), prio %d, period %ld us, syringe gain %.4f\n",
-           dk_os_name(), prio, period_us, gain);
+    printf("dropkit-hwsim %s: virtual pump online (%s), prio %d, period %ld us, syringe gain %.4f, slack %.1f uL\n",
+           DK_SW_VERSION, dk_os_name(), prio, period_us, gain, pl.slack_max);
     fflush(stdout);
-    uint32_t prev_faults = 0;
+    uint32_t prev_faults = 0; int prev_fwd = 0;
     while (!stop) {
         int64_t dt_ns = dk_timer_wait(&tm);
         if (dt_ns < 0) break;
@@ -53,7 +56,10 @@ int main(int argc, char **argv)
         hw->fault_active = req;
         int en = (int)__atomic_load_n(&hw->pump_enable, __ATOMIC_ACQUIRE) && !hw->wd_tripped;  /* relay latched open by the watchdog */
         int64_t rate = __atomic_load_n(&hw->cmd_rate_msps, __ATOMIC_ACQUIRE);
-        dk_plant_step(&pl, dt, rate, en, req & ~DK_FAULT_AIR);
+        int fwd = en && rate > 0;
+        if (prev_fwd && !fwd) hw->fwd_stop_ns = dk_now_ns();   /* forward motion stopped */
+        prev_fwd = fwd;
+        dk_plant_step(&pl, dt, rate, en, req & ~DK_FAULT_AIR, (int)hw->clamp_closed);
         __atomic_store_n(&hw->encoder_steps, pl.steps, __ATOMIC_RELEASE);
         hw->flow_nl_s = (int32_t)(pl.meas_flow * 1000.0);
         hw->pressure_dmmhg = (int32_t)(pl.meas_press * 10.0);
