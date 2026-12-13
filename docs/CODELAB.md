@@ -1,7 +1,7 @@
 # Codelab: a 1 ms safety-critical control loop on QNX 8.0
 
-**Pulse timers, a resource manager, priority inheritance, message passing and an independent
-watchdog: a guided, hands-on tour of a working codebase, with a measurement at every step.**
+**Pulse timers, a resource manager, priority inheritance, message passing and a separate
+watchdog process: a guided, hands-on tour of a working codebase, with a measurement at every step.**
 
 | | |
 |---|---|
@@ -15,6 +15,26 @@ watchdog: a guided, hands-on tour of a working codebase, with a measurement at e
 
 This is not a write-from-scratch tutorial: the code is complete. Each step opens the part of
 the source that uses one QNX mechanism, explains it, and has you run it and read a number.
+
+## Fast path: what happens after the pump stops (scenarios 18 / 19)
+
+If you only have a few minutes, do Step 0, then run the two scenarios that show DropKit's main
+result: a pump that has already stopped for an occlusion can still push out the volume stored in
+the line when the blockage clears. On the target, in the folder with the binaries and
+`run_demo.sh`:
+
+```sh
+# QEMU without KVM: relaxed guards (on KVM or real hardware leave the three variables out)
+DK_ONLY="18 19" DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 DK_SENSOR_STALE_MS=200 \
+  sh run_demo.sh ./ ./results/occl 60
+grep -E "detect_from_onset|relief_planned|release.bolus" ./results/occl/18_*.report ./results/occl/19_*.report
+```
+
+Both runs infuse at 100 mL/h, block the simulated line 15 s after Start and release it at 22 s
+(7.00 s after the blockage). 19 only stops the motor; 18 also backs the plunger off by the volume
+stored in the line. `release.bolus_ul` is what came out at the simulated outlet in the 20 s after
+release: 65.80 µL vs 2.28 µL in our run 7 (QEMU TCG, one run each). Step 7 explains the rest of
+the scenarios; the README's limitations say what this does not show.
 
 ## What you'll learn
 
@@ -192,8 +212,8 @@ for (;;) {
 `io_write()` refuses writes longer than its buffer (`E2BIG`: never run a truncated command),
 copies the bytes with `resmgr_msgget()` and checks it got all of them, drops to its own I/O
 priority, then parses a command: one line, no embedded NUL, at most four short words.
-`io_read()` formats a status snapshot and replies with `MsgReply()` (it does not drop its
-priority yet).
+`io_read()` drops to the I/O priority too, formats a status snapshot and replies with
+`MsgReply()`.
 
 **Try it.** As root (`-F` accepts the test command `fault`):
 
@@ -254,7 +274,7 @@ The fix in code is a single attribute (DropKit sets it explicitly, and `-n` sets
 pthread_mutexattr_setprotocol(&ma, PTHREAD_PRIO_INHERIT);
 ```
 
-## Step 5 — An independent watchdog
+## Step 5 — A separate watchdog process
 
 What if the controller hangs with the motor running? A thread inside the same process is not
 enough, because a memory bug or a lock-up can take it down too. `dropkit-wd` is a **separate

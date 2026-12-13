@@ -1,5 +1,8 @@
 # DropKit — precision dosing control on QNX 8.0
 
+> **Test status: QEMU TCG simulation (no KVM), one run per condition, not verified on real hardware.**
+> The pump, sensors and line are simulated. Not a medical device.
+
 **DropKit is an open reference design for the real-time core of a precision dosing machine:
 an infusion pump, a syringe driver, or the agent-delivery part of an anesthesia workstation.**
 It drives a (simulated) syringe in 0.05 µL steps and closes a loop on the delivered volume,
@@ -14,7 +17,7 @@ a start-up self-test checks the library CRC and the hardware/software versions.
 It runs on **QNX SDP 8.0**. It uses the parts of QNX that make this kind of machine possible:
 a **resource manager** (`/dev/dropkit`), **pulse-driven periodic timers**, **priority-inheriting
 mutexes**, **message passing** (`name_attach` / `MsgSend`) with priority propagation, **CPU
-runmasks**, and **process isolation** for an independent **watchdog** and for the
+runmasks**, and **process isolation** for a separate **watchdog process** and for the
 **communication process**, which can crash and restart while the pump keeps running.
 
 > ⚠️ **NOT A MEDICAL DEVICE.** The pump, flow sensor, pressure sensor and air detector are
@@ -31,7 +34,7 @@ runmasks**, and **process isolation** for an independent **watchdog** and for th
 | Run the dose loop every **1 ms**. At 100 mL/h the motor makes 555 microsteps/s, so each tick's step budget matters. | A late tick bunches steps together. Flow pulses and the delivered volume drift from the programme. |
 | Detect occlusion, air or a runaway motor and **cut the motor within a bounded time**. | Detection latency becomes "usually fast". Safety arguments need a worst case, not an average. |
 | Keep a **low-priority logger or UI from blocking** the control loop when they share data. | Priority inversion, the Mars Pathfinder bug: a medium-priority task starves the lock holder, and the control loop waits. |
-| Survive a **hung controller**. | Without an independent, higher-priority supervisor, a stuck loop leaves the motor running at its last command. |
+| Survive a **hung controller**. | Without a separate, higher-priority supervisor process, a stuck loop leaves the motor running at its last command. |
 
 DropKit turns each row into a measurement. The scripted scenarios in `scripts/run_demo.sh`
 log the tick-interval jitter, late wake-ups, the time the control thread waited for the shared
@@ -123,7 +126,7 @@ flowchart LR
 | Periodic timer → **pulse** on a private channel | `src/app/dk_plat.c` `dk_timer_start()` / `dk_timer_wait()` | The 1 ms wake-up. The pulse priority sets the receiving thread's priority. Its jitter on real hardware is not yet measured (emulator only). |
 | `ClockCycles()` + `SYSPAGE_ENTRY(qtime)->cycles_per_sec` | `dk_plat.c` `dk_now_ns()` | Fine timestamps for jitter and latency. Command timestamps between processes use `CLOCK_MONOTONIC` instead (`dk_mono_ms()`). |
 | **Resource manager** (`resmgr_attach`, `iofunc_*`, `dispatch_*`) | `src/app/dropkitd.c` `run_resmgr()`, `io_read()`, `io_write()` | The device appears in the pathname space as `/dev/dropkit`. POSIX clients need no custom library. |
-| Message-passing **priority inheritance** | `/dev/dropkit` server thread, `dropkit-ctl` channel | The receive happens at the client's priority; the command handlers then drop to the I/O priority (`pthread_setschedprio`) so no client command outranks the control loop. Status reads do not drop yet. |
+| Message-passing **priority inheritance** | `/dev/dropkit` server thread, `dropkit-ctl` channel | The receive happens at the client's priority; the command handlers then drop to the I/O priority (`pthread_setschedprio`) so no client command outranks the control loop. Status reads (`io_read`) drop too; the separate `dropkit-comm` does not drop. |
 | `PTHREAD_PRIO_INHERIT` mutex | `dropkitd.c` `main()`, `-n` switches to `PTHREAD_PRIO_NONE` | Meant to bound the time the control loop waits for the logger. Scenarios 05 and 06 measure that wait directly (`control.lock_wait_max_us`). On the emulator the waits were much longer without inheritance in both runs, but these are single uncontrolled observations, not an effect size (Results). |
 | `SCHED_FIFO` priorities + `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` `dk_thread()`, `dk_set_prio()`, `dk_pin_cpu()` | A fixed-priority plan by criticality, not pure rate-monotonic: hwsim 80 (the "physics") > watchdog 70 (2 ms, but must preempt a runaway controller) > control 63 > load 30 > logger and I/O 10. The report records the priority and policy the control thread actually got, and whether pinning succeeded. No formal schedulability analysis. |
 | **Process isolation** + POSIX shared memory | `dropkit_wd.c`, `dk_plat.c` `dk_hw_map()` | The watchdog shares only the register block with the controller, so a hang or crash of the controller cannot stop it; the hardware model obeys the watchdog latch. A controller that deliberately wrote the block could still interfere (no per-writer protection). `dropkitd`, `dropkit-hwsim` and `dropkit-wd` call `mlockall()` (a failure is only a warning). |
@@ -207,35 +210,44 @@ scenario. The folder holds the serial console log (every report), the `make qnx`
 warnings) and the host test output. Ground truth comes from the simulated plant, which the
 controller never reads.
 
-**Run conditions.** Emulator settings for every row except 00 and 11b: timing guard off
-(`-T 0`), watchdog timeout 100 ms (10× the default), sensor-stale time 200 ms (10× the default).
-Scenario 00 keeps the default timing guard; 11 and 11b keep the default 10 ms watchdog. Each
-scenario ran **once**. `failed scenarios: none` means every process ran and wrote its report;
+**Run conditions.** Each scenario ran **once**, under emulator settings, with these exceptions:
+
+| Scenarios | Timing guard | Watchdog timeout | Sensor-stale time |
+|---|---|---|---|
+| 00 | default (3 late ticks in a row, or one gap > 10 periods) | 100 ms | 20 ms (default) |
+| 11, 11b | off (`-T 0`) | 10 ms (default) | 200 ms |
+| all others | off (`-T 0`) | 100 ms (10× default) | 200 ms (10× default) |
+
+Command: `DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 DK_SENSOR_STALE_MS=200 sh run_demo.sh ./ /tmp/res 60`;
+`run_demo.sh` itself applies the exceptions for 00, 11 and 11b.
+Times called "after Start" count from the start command. The reports' own `startup.*` and
+`alarm.at_run_s` times count from motor start, which comes 2 s later (auto-zero). `failed scenarios: none` means every process ran and wrote its report;
 whether a scenario behaved as intended is read from its report (below), the script does not
 assert it. Fault times are measured with the fault injected 13–15 s after start (see
 Limitations: detection slows down later in a long infusion).
 
 | Scenario on QNX 8.0 | Result |
 |---|---|
-| 00 Timing guard, default threshold | emulated timebase stalls up to 59 ms → TIMING alarm at 0.01 s of the run, nothing delivered |
+| 00 Timing guard, default threshold | TIMING alarm 0.012 s after motor start, 0.000 µL delivered (largest wake-up deviation over the 20 s run: 58.9 ms) |
 | 01 / 02 Dose error 10 mL/h, 60 s, closed / open loop | **−0.10 %** / −1.76 % (learned gain 0.98611, true 0.985) |
 | 03 Dose error 100 mL/h, 60 s, closed loop | −0.30 % (gain 0.98455) |
-| 04 Same as 01 with every CPU loaded by a lower-priority hog | +1.76 %, no alarm; tick stalls up to 70 ms, gain estimate disturbed (0.97304) |
+| 04 Same as 01 with every CPU loaded by a lower-priority hog, **timing guard off** | +1.76 %, no alarm only because the guard was off: largest wake-up deviation 69.9 ms (one such gap trips TIMING at the default). The stalls disturbed the gain estimate (0.97304 vs 0.985), so the pump over-delivered |
 | 05 / 06 Priority inversion: logger holds the mutex 2 ms, mid-priority hog on the same CPU | longest wait of the control thread for the mutex: 2.6 ms with priority inheritance, 43.3 ms without (one run each, see below) |
-| 12 / 13 Start-up 1 mL/h, fast start / plain | fast start: 10 s mean within ±5 % at 18 s, dose −2.9 % (40 s). Plain: fluid reached the line at 63.7 s (host model: 62 s); after 90 s only 9.0 of 24.4 µL delivered (−63 %) |
+| 12 / 13 Start-up 1 mL/h, fast start / plain | see the start-up table below (same metrics, counted from Start) |
 | 14–17 Low rate after a 30 s calibration prime, 120 s | 0.5 mL/h +1.01 %, 1 mL/h +0.47 %, 2 mL/h +0.65 %, 5 mL/h +0.24 % |
 | 14–17 Worst 30 s block (the first block includes start-up) | 0.5: −19.5 … +1.5 %; 1: −3.5 … +0.7 %; 2: −0.9 … +0.3 %; 5: −0.3 … +0.2 % |
-| 07 Occlusion, 10 mL/h | onset → alarm **1.35 s** (step/flow mismatch, before the pressure limit); alarm → forward drive off 0.8 ms |
-| 18 / 19 Occlusion 100 mL/h, line released 5 s later | bolus on release **2.3 µL** with plunger back-off / **65.8 µL** without |
-| 20 / 21 Same at 10 mL/h | 0.25 µL / 6.6 µL |
+| 14 Worst 2 s window at 0.5 mL/h | −99.6 %: for at least one 2 s window almost nothing was delivered (the log does not say when) |
+| 07 Occlusion, 10 mL/h | onset → alarm **1.35 s** (step/flow mismatch, before the pressure limit); alarm → the simulated motor saw a non-forward command 0.77 ms later (one update of the 1 ms simulated hardware, not an actuator or QNX latency) |
+| **18 / 19 Occlusion 100 mL/h, then the line is released** (7.00 s after the occlusion, 5.63 s after the alarm) | measured at the simulated outlet in the 20 s after release: **2.28 µL** with plunger back-off / **65.80 µL** without. Host test with a line 30 % softer than the controller assumes: 19.0 µL |
+| 20 / 21 Same at 10 mL/h | 0.25 µL / 6.58 µL |
 | 08 Air in line | onset → alarm **5.1 ms**, drive off 0.9 ms later |
 | 09 Runaway motor | onset → alarm **115 ms** |
-| 10 / 22 / 23 Free flow (5 µL/s siphon) while infusing | alarm after 3.0 s; reaching the line after the alarm: **0.00 µL** with the clamp, **122.7 µL** without (`-K`) |
+| 10 / 22 / 23 Free flow (5 µL/s siphon) while infusing | onset → alarm 3.02 / 3.04 / 2.99 s; measured at the simulated outlet after the alarm: **0.00 µL** with the clamp (22), **122.67 µL** without (23, `-K`) |
 | 11 / 11b Controller hang (default 10 ms watchdog) | watchdog opened the relay at a heartbeat age of **11.9 / 12.0 ms** (polled every 2 ms); the restarted controller in 11b refused `start` (`EBUSY`): the latch survives the restart |
-| 24 Bolus 1 mL, `generic` (200 mL/h) | 18.0 s, **1001.9 µL** above basal (+0.19 %) |
-| 25 Bolus 1 mL, `slowpush_demo` (capped at 60 mL/h) | 60.0 s, **1008.0 µL** above basal (+0.80 %), effective 60.5 mL/h |
+| 24 Bolus 1 mL, `generic` (bolus rate 200 mL/h on top of the 10 mL/h basal) | 18.0 s, **1001.9 µL** above basal (+0.19 %) |
+| 25 Bolus 1 mL, `slowpush_demo` (bolus rate 60 mL/h on top of the 10 mL/h basal, about 70 mL/h in total) | 60.0 s, **1008.0 µL** above basal (+0.80 %); the bolus part ran at 60.5 mL/h |
 | 26 Bolus 2 mL on `slowpush_demo` (limit 1 mL) | rejected (`EPERM`) |
-| 27 Command path, separate `dropkit-comm` | stale (5 s) → `ETIMEDOUT`, replayed sequence → `EALREADY`, no envelope → `EACCES`, sequence `UINT64_MAX` → `ERANGE`, over drug limit (bolus 2 mL, start 150 mL/h) → `EPERM`, drug change while running → `EBUSY`; a stale, replayed `stop` → accepted; `kill -9 dropkit-comm` while infusing: pump stayed RUNNING with no alarm, a restarted comm process served `/dev/dropkit` again |
+| 27 Command path, separate `dropkit-comm` | stale (5 s) → `ETIMEDOUT`, replayed sequence → `EALREADY`, no envelope → `EACCES`, sequence `UINT64_MAX` → `ERANGE`, over drug limit (bolus 2 mL, start 150 mL/h) → `EPERM`, drug change while running → `EBUSY`. A stale (5 s), replayed `stop` sent while RUNNING returned success, and the next valid `start 10` was accepted, which the controller refuses while RUNNING: the stop took effect (its timing was not measured). `kill -9 dropkit-comm` while infusing: pump stayed RUNNING with no alarm; while comm was down `/dev/dropkit` did not exist, so no command, `stop` included, could reach the pump; a restarted comm process served it again |
 | 28 `test_core` on the target | all tests passed |
 | Every scenario | start-up self-test passed (library CRC 0xA258C16A, protocol 4, sw 1.3.4); control thread got SCHED_FIFO 63 as requested |
 
@@ -244,10 +256,38 @@ line closes to the alarm latching. **Alarm → drive off** runs from the latch t
 seeing a non-forward command; it is bounded by the simulated hardware's own 1 ms update, so it is
 not an actuator or QNX latency.
 
+**Start-up at 1 mL/h (12 / 13), counted from Start.** Same metrics for both; the runs have different lengths.
+
+| Metric | 12 Fast start | 13 Plain start |
+|---|---|---|
+| Line live (fluid starts to reach the outlet) | 3.0 s | 65.7 s |
+| 10 s mean flow within ±5 % | 20 s | 68 s |
+| Run length (pump stopped at) | 40 s | 90 s |
+| Delivered vs rate × time since Start | 9.98 of 11.11 µL (−10.2 %) | 9.05 of 25.00 µL (−63.8 %) |
+| Delivered vs the pump's own dose clock | 9.98 of 10.29 µL (−2.9 %) | 9.05 of 24.44 µL (−63.0 %) |
+
+Delivered volumes are measured at the simulated outlet after a 2 s drain. At 40 s after Start
+the plain-start line was not yet live.
+
 **Plain start (13).** Without fast start, the drive slack keeps fluid from moving for about a
 minute at 1 mL/h. That is the reason fast start exists. In earlier runs (5, 5b, 6) the line was
 declared live too early (19–33 s) on noisy pressure samples after emulator stalls; v5.4 counts
-only consecutive fresh samples, and run 7 matches the host model.
+only consecutive fresh samples, and run 7 (63.7 s after motor start) matches the host model (62 s).
+
+### Verification table (run 7)
+
+Expected behaviour written before the run; observed values from `results/qnx800-qemu-tcg-run7/qnx-serial-run7.log` (line numbers).
+
+| # | Expected | Observed | Verdict | Log |
+|---|---|---|---|---|
+| 00 | Default timing guard stops dosing on the emulated timebase | `final.alarm TIMING`, `alarm.at_run_s 0.012`, `dose.delivered_truth_ul 0.000` | as expected | 37, 453–456 |
+| 07 | Occlusion at 10 mL/h caught by step/flow mismatch before 300 mmHg | `OCCLUSION`, onset → alarm 1352.22 ms, alarm → drive off 0.77 ms, 0.00 µL after the alarm | as expected | 113–117 |
+| 11b | Watchdog latch survives a controller restart | first controller `WATCHDOG` (cut at 12.01 ms); restarted controller `start refused: Resource busy` | as expected | 172–175 |
+| 18 / 19 | Back-off makes the release bolus much smaller | 2.28 µL vs 65.80 µL at the simulated outlet; both `OCCLUSION` after 1.37 s | as expected | 251–256, 266–270 |
+| 22 / 23 | Clamp stops free flow after the alarm | 0.00 µL vs 122.67 µL after `OVER_INFUSION` (3.04 / 2.99 s) | as expected | 309–312, 322–325 |
+| 27 | Bad envelopes refused; `stop` passes whatever its envelope; comm crash does not stop the pump | `ETIMEDOUT`, `EALREADY`, `EACCES`, `ERANGE`, `EPERM`, `EBUSY`; stale replayed `stop` accepted, next `start 10` accepted; state RUNNING after `kill -9`; `/dev/dropkit` missing while comm was down | as expected; `stop` cannot pass while comm is down | 366–402 |
+
+`run_demo.sh` does not assert these verdicts; they were read from the reports.
 
 **What emulation cannot show.** Under QEMU TCG the 1 ms loop sees deviations of tens of
 milliseconds (every report lists them, together with the actual priority the control thread got).
@@ -296,19 +336,19 @@ The 2 s sensor zero sets this limit.
 Times count from motor start; the 2 s auto-zero comes before. The 10 s window makes 10 s the
 shortest possible value.
 
-| Occlusion, released 5 s after the alarm | Onset → alarm | Volume in the line at the alarm | Bolus when the line opens |
+| Occlusion (host test), released 5 s after the alarm | Onset → alarm | Volume in the line at the alarm | Measured at the simulated outlet after release |
 |---|---|---|---|
 | 100 mL/h, plunger back-off | 1.37 s | 66.0 µL (132 mmHg) | **2.3 µL** |
 | 100 mL/h, no back-off | 1.37 s | 66.0 µL | 65.8 µL |
 | 100 mL/h, back-off, real line 30 % softer than assumed | 1.36 s | 74.5 µL | 19.0 µL |
 | 10 mL/h, back-off / no back-off | 1.35 s | 6.6 µL | 0.2 µL / 6.6 µL |
 
-Free flow (5 µL/s siphon) while infusing 10 mL/h: OVER_INFUSION after 3.35 s; 25.7 µL reached
-the line before the alarm. In the 20 s after the alarm: **0.0 µL with the clamp, 102.6 µL
+Free flow (5 µL/s siphon) while infusing 10 mL/h: OVER_INFUSION after 3.35 s; 25.7 µL was measured at
+the simulated outlet before the alarm. In the 20 s after the alarm: **0.0 µL with the clamp, 102.6 µL
 without**. Idle pump: FREE_FLOW after 0.20 s.
 
 Bolus on a 10 mL/h basal: `generic` 1.00 mL at 200 mL/h took 18.0 s, 997.2 µL above basal
-(−0.28 %); `slowpush_demo` 1.00 mL at its 60 mL/h cap took 60.0 s, 1002.7 µL (+0.27 %).
+(−0.28 %); `slowpush_demo` 1.00 mL at its 60 mL/h bolus rate (on top of the basal) took 60.0 s, 1002.7 µL (+0.27 %).
 Rejected: `slowpush_demo` 2.0 mL (limit 1.0), `nobolus_demo` any bolus, `generic` 300 mL/h
 (limit 200). Commands: replay, out-of-order, 708 ms old, from the future, and unenveloped
 commands were all rejected; a valid command after them was accepted. A table with one limit
@@ -375,8 +415,11 @@ partly:
 - **Commands.** The envelope stops replayed, reordered and stale commands from a client on the
   same node (shared monotonic clock). There is no authentication or encryption, no check of the
   sender's credentials, and no network path. Parsing happens in `dropkitd` (the comm process
-  only carries bytes), under the controller's lock, at I/O priority. Status reads in `dropkitd`
-  and everything in `dropkit-comm` still run at the client's priority. The 200 ms IPC timeout in
+  only carries bytes), under the controller's lock, at I/O priority; status reads in `dropkitd`
+  drop to the I/O priority too (`io_read`). Everything in `dropkit-comm` still runs at the
+  client's priority. While `dropkit-comm` is down there is no `/dev/dropkit`, so no command,
+  `stop` included, reaches the pump (scenario 27). A `stop` is accepted whatever its envelope;
+  the reply means the controller acted on it, not that the motor stop was timed. The 200 ms IPC timeout in
   `dropkit-comm` covers send and reply, not `name_open()`, and the server does not handle
   unblock requests.
 - **Communication process.** `dropkit-comm` exists on QNX only; the host build uses an
@@ -417,8 +460,20 @@ partly:
   `devctl()` commands, and System Profiler traces.
 - **Platforms.** QNX: built and run on x86_64 (QEMU) only. `make qnx ARCH=aarch64le` for a
   Raspberry Pi 4 is expected to work but is **not tested**. Host: tested on Linux.
+- **Bolus on top of the basal.** The drug entry's maximum rate is checked for the programmed
+  rate only. A bolus adds its rate on top, so the total can exceed the entry's maximum
+  (`generic`: 10 + 200 = 210 mL/h against a 200 mL/h limit).
 - **Process.** No IEC 62304 lifecycle, hazard analysis or verification against IEC 60601-2-24
   (trumpet windows here are seconds, not minutes).
+
+### Roadmap (not built)
+
+- **Long low-rate fault tests.** Inject occlusion, runaway and free flow after hours at
+  0.5–1 mL/h, where the cumulative margin and the sensor zero matter most.
+- **Clearer stopped states.** Report separately whether the pump is stopped, whether pressure is
+  still trapped in the line, and whether a restart is locked (watchdog latch, `reset` needed).
+  Today these are spread over `state`, `alarm`, the pressure reading and `watchdog`.
+- Real hardware (KVM or a board), repeated runs with System Profiler traces.
 
 ## Build and run
 
@@ -464,7 +519,7 @@ To run by hand instead, leave `post_start.custom` out and, as root in `/data/dro
 
 ```sh
 ./dropkit-hwsim &          # virtual pump + sensors (owns /dropkit_hw)
-./dropkit-wd &             # independent watchdog (dropkitd refuses to start without it);
+./dropkit-wd &             # separate watchdog process (dropkitd refuses to start without it);
                            #   on QEMU without KVM: ./dropkit-wd -t 100000 &
 ./dropkitd -s -X -F &      # controller; strict commands; no /dev/dropkit of its own;
                            #   -F accepts the test commands used below; on QEMU without KVM add -T 0 -S 200
@@ -505,7 +560,7 @@ DK_ONLY="18 19" sh scripts/run_demo.sh ./ ./results/occl 60   # only some scenar
 
 # On an emulated target (QEMU without KVM), the timebase stalls for tens of ms. Keep scenario 00
 # as the demonstration of the timing guard, and relax the guards for the others:
-DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 sh scripts/run_demo.sh ./ ./results/emu 60
+DK_TIMING_ALARM=0 DK_WD_TIMEOUT_US=100000 DK_SENSOR_STALE_MS=200 sh scripts/run_demo.sh ./ ./results/emu 60
 ```
 
 ### Host build (logic tests, no RTOS)

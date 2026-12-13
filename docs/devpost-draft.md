@@ -6,7 +6,10 @@
 **Project name:** DropKit
 
 **Tagline (≤ 200 chars):**
-Educational real-time core for precision dosing (simulated syringe pump) on QNX 8.0: 1 ms dose loop, sensor fusion, safe stop measured scenario by scenario.
+Real-time core for a simulated syringe pump on QNX 8.0. It shows why a pump can still be dangerous after it stops, and measures the fix (QEMU TCG, one run per condition).
+
+> **Test status: QEMU TCG simulation (no KVM), one run per condition, not verified on real hardware.**
+> Pump, sensors and line are simulated. Not a medical device.
 
 **Category:** Robotics & Medical
 **Bonus prize:** Best Codelab/Tutorial: `docs/CODELAB.md` ([[public URL of the codelab]])
@@ -19,14 +22,15 @@ Educational real-time core for precision dosing (simulated syringe pump) on QNX 
 ## Inspiration
 
 In an operating room, several machines push drugs into a patient at programmed rates:
-infusion pumps, syringe drivers, the agent-delivery path of an anesthesia workstation. Their job
-sounds simple: *exact volume, exact time*. Done well, it rests on three hard things:
+infusion pumps, syringe drivers, the agent-delivery path of an anesthesia workstation. When a line
+blocks, a pump detects it and stops its motor. That is where most descriptions end, and where
+the danger starts: the blocked line is still under pressure, and when the blockage clears, the
+stored fluid comes out at once. In our simulated 100 mL/h run that was 65.80 µL, measured at the
+simulated outlet, from a pump that had already stopped.
 
-1. measuring microlitres you cannot see;
-2. never missing a control deadline;
-3. stopping fast and provably when something goes wrong.
-
-Those are real-time OS problems, so we built the real-time core of such a machine on QNX.
+Handling that well rests on hard real-time things: measuring microlitres you cannot see, never
+missing a control deadline, and acting within a bounded time when something goes wrong. So we
+built the real-time core of such a machine on QNX, and measured what happens after the stop.
 
 ## What it does
 
@@ -42,19 +46,21 @@ DropKit drives a simulated syringe pump in 0.05 µL microsteps. A 1 ms control l
 - **Doses accurately.** A PI loop drives the estimated delivered volume onto the programmed volume integral,
   with VTBI (volume to be infused) and a rate cap of +10 % plus 0.05 µL/s (at 1 mL/h that is +28 %). A bolus adds the drug-library entry's
   bolus rate on top of the basal (slow push).
-- **Stops safely.** It detects downstream occlusion (a step/flow mismatch before the pressure limit at
+- **Detects faults and stops the forward drive.** It detects downstream occlusion (a step/flow mismatch before the pressure limit at
   ≥ 7 mL/h; below that the pressure limit or under-infusion), plus air-in-line, runaway motor,
   free flow, under-infusion, frozen sensors, a stopped watchdog and timing failure (repeated
   late ticks or one gap > 10 periods).
-  The forward drive stops in the same tick. After an occlusion the plunger backs off, so the line
-  releases far less of its stored volume when it opens (2 µL instead of 66 µL in the model). On uncontrolled flow a line
-  clamp closes.
+  The forward drive stops in the same tick.
+- **Deals with what is left after the stop.** After an occlusion the plunger backs off by the
+  volume stored in the line, so far less comes out when the line opens (2.28 µL instead of
+  65.80 µL at the simulated outlet; 19.0 µL if the line is 30 % softer than assumed, host test).
+  On uncontrolled flow a line clamp closes (0.00 µL instead of 122.67 µL after the alarm).
 - **Refuses bad input.** Rates and boluses are checked against a drug-library entry
   (illustrative values). Commands carry a sequence number and a timestamp; replayed,
-  out-of-order and stale ones are rejected; a `stop` gets through whatever its envelope, as long as
-  the command path is up. A start-up self-test checks the library CRC and the
+  out-of-order and stale ones are rejected; a `stop` is not refused for its envelope, but it needs
+  the command path: while the comm process is down, nothing reaches the pump. A start-up self-test checks the library CRC and the
   hardware/software versions.
-- **Survives its own failures.** An independent watchdog process at higher priority opens the
+- **Survives its own failures.** A separate watchdog process at higher priority opens the
   motor relay if the controller's heartbeat stops. Its latch survives a controller restart (a
   restarted controller refused `start`); only a sensor-checked `reset` asks the watchdog to
   release it. The communication process is separate too:
@@ -81,7 +87,7 @@ ground truth:
 | **Message passing** between processes: `name_attach`, `name_open`, `MsgSend`, `MsgReceive`, `_PULSE_CODE_DISCONNECT` | `dropkitd.c` → `msg_thread()`; `dropkit_comm.c` → `to_ctrl()` |
 | `PTHREAD_PRIO_INHERIT` vs `PTHREAD_PRIO_NONE` experiment | `dropkitd.c` `main()` (`-n`, `-I`), `scripts/run_demo.sh` scenarios 05/06 |
 | `SCHED_FIFO` priority plan, `ThreadCtl(_NTO_TCTL_RUNMASK)` | `dk_plat.c` → `dk_thread()`, `dk_pin_cpu()` |
-| Process isolation: independent watchdog over POSIX shared memory; separate comm process | `src/app/dropkit_wd.c`, `dk_plat.c` → `dk_hw_map()`, `dropkit_comm.c` |
+| Process isolation: separate watchdog process over POSIX shared memory; separate comm process | `src/app/dropkit_wd.c`, `dk_plat.c` → `dk_hw_map()`, `dropkit_comm.c` |
 | Built with `qcc -Vgcc_ntox86_64` from QNX SDP 8.0 | `Makefile` (`make qnx`), `results/qnx800-qemu-tcg-run7/build-qnx-v5.4.log` |
 | Ran on QNX 8.0 x86_64 (QEMU) | `results/qnx800-qemu-tcg-run7/qnx-serial-run7.log` (`uname -a`, every scenario report) |
 
@@ -94,25 +100,27 @@ through it step by step.
 ## Results on QNX 8.0 (x86_64, QEMU without KVM; full logs in `results/qnx800-qemu-tcg-run7/`)
 
 One run of each scenario, with emulator settings (timing guard off, watchdog 100 ms, sensor-stale
-time 200 ms) except where noted. Faults were injected 13–15 s after start.
+time 200 ms); 00 keeps the default guard and stale time, 11/11b the default 10 ms watchdog.
+Faults were injected 15 s after Start (13 s after motor start). The README has a verification
+table (expected / observed / verdict / log line).
 
 | Metric | Value |
 |---|---|
+| **Occlusion at 100 mL/h, line released 7.00 s later (5.63 s after the alarm): measured at the simulated outlet** | 65.80 µL without back-off → **2.28 µL** with plunger back-off (19.0 µL with a 30 % softer line, host test) |
 | Dose error 10 mL/h, 60 s: open → closed loop | −1.76 % → **−0.10 %** (learned syringe gain 0.98611, true 0.985) |
 | Dose error 100 mL/h, 60 s, closed loop | −0.30 % |
-| Same as 10 mL/h closed loop, every CPU loaded by a lower-priority hog | +1.76 %, no alarm (70 ms emulator stalls disturbed the gain estimate) |
-| Low rate after calibration prime, 120 s: 0.5 / 1 / 2 / 5 mL/h | +1.01 / +0.47 / +0.65 / +0.24 % |
-| Start-up at 1 mL/h | fast start: steady flow at 18 s, dose −2.9 % (40 s). Plain start: fluid reached the line only at 63.7 s |
+| Same as 10 mL/h closed loop, every CPU loaded by a lower-priority hog, timing guard off | +1.76 %; no alarm only because the guard was off (largest deviation 69.9 ms; the stalls disturbed the gain estimate) |
+| Low rate after calibration prime, 120 s: 0.5 / 1 / 2 / 5 mL/h | +1.01 / +0.47 / +0.65 / +0.24 % (0.5 mL/h: worst 30 s block −19.5 %, and a 2 s window with almost no flow) |
+| Start-up at 1 mL/h, counted from Start | line live 3.0 s vs 65.7 s; 10 s mean within ±5 % at 20 s vs 68 s (fast vs plain start) |
 | Priority inversion (2 ms critical section, mid-priority hog) | control thread's longest mutex wait 2.6 ms with priority inheritance, 43.3 ms without (single runs on an emulator: a direction, not an effect size) |
 | Occlusion, 10 mL/h: onset → alarm | **1.35 s** |
-| Bolus released when an occluded 100 mL/h line opens | 65.8 µL → **2.3 µL** with plunger back-off |
-| Free flow: volume after the alarm | 122.7 µL → **0.00 µL** with the line clamp |
+| Free flow (5 µL/s siphon): onset → alarm, then volume at the simulated outlet | about 3.04 s; 122.67 µL → **0.00 µL** with the line clamp |
 | Air / runaway: onset → alarm | 5.1 ms / 115 ms |
 | Hung controller → watchdog opens motor relay (default 10 ms timeout, 2 ms polling) | relay opened at a heartbeat age of 11.9 ms; a restarted controller refused `start` |
-| Bolus 1 mL at 200 / 60 mL/h | 1001.9 µL (+0.19 %) in 18.0 s / 1008.0 µL (+0.80 %) in 60.0 s |
-| Over-limit bolus or rate; stale, replayed, out-of-range or unenveloped command | all rejected (`EPERM`, `ETIMEDOUT`, `EALREADY`, `ERANGE`, `EACCES`); a stale, replayed `stop` is still accepted |
-| `kill -9` of the comm process while infusing | pump stayed RUNNING, no alarm; a restarted comm process served `/dev/dropkit` again |
-| Timing guard at its default on the emulated timebase (59 ms stalls) | pump refused, TIMING alarm at once |
+| Bolus 1 mL at a bolus rate of 200 / 60 mL/h on top of the 10 mL/h basal | 1001.9 µL (+0.19 %) in 18.0 s / 1008.0 µL (+0.80 %) in 60.0 s |
+| Over-limit bolus or rate; stale, replayed, out-of-range or unenveloped command | all rejected (`EPERM`, `ETIMEDOUT`, `EALREADY`, `ERANGE`, `EACCES`); a stale, replayed `stop` was acted on (the next `start` was accepted, which is refused while running) |
+| `kill -9` of the comm process while infusing | pump stayed RUNNING, no alarm; no command (not even `stop`) could reach it until a restarted comm process served `/dev/dropkit` again |
+| Timing guard at its default on the emulated timebase | TIMING alarm 0.012 s after motor start, 0.000 µL delivered |
 
 The pump, sensors and line are simulated (plausible parameters, not measured hardware). QEMU
 without KVM is pure emulation, so its tick jitter (tens to hundreds of ms) describes the
@@ -136,8 +144,8 @@ values are illustrative, not clinical.
   start fixed the delivery; crediting the primed volume without over-crediting took two
   iterations, both measured.
 - **Post-occlusion bolus.** Stopping the motor is not enough: the pressurised line still empties
-  into the patient when the clamp opens. Backing the plunger off by pressure × compliance cut it
-  from 66 µL to 2 µL. It depends on knowing the compliance: with a line 30 % softer than assumed,
+  downstream when the blockage clears. Backing the plunger off by pressure × compliance cut it
+  from 65.80 µL to 2.28 µL at the simulated outlet. It depends on knowing the compliance: with a line 30 % softer than assumed,
   19 µL remains (host test).
 - **Honest timing in a VM.** Our test target was QEMU without KVM. Its emulated timebase stalls
   for tens to hundreds of ms. DropKit's timing guard refused to dose (correct, but it hid every
@@ -167,6 +175,8 @@ obvious.
 - An authenticated command channel and a signed, versioned drug library (today: CRC and a
   sequence/age envelope only).
 - A faster free-flow detector while infusing (today about 3 s, through the volume channel).
+- Long low-rate fault tests (faults injected after hours at 0.5–1 mL/h).
+- Clearer stopped states: stopped, pressure still in the line, restart locked.
 
 ## Built with
 
