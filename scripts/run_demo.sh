@@ -6,6 +6,10 @@
 B=${1:-./build/qnx-x86_64}
 O=${2:-./results/run-$(date +%Y%m%d-%H%M%S)}
 T=${3:-60}
+# DK_TIMING_ALARM: consecutive late ticks that stop the pump (default 3).
+# Set 0 on emulated targets (QEMU without KVM) to exercise dosing and faults anyway;
+# scenario 00 always runs with the default to show the timing guard.
+TA=${DK_TIMING_ALARM:-3}
 mkdir -p "$O" || exit 1
 
 {
@@ -23,7 +27,7 @@ run() {  # run <name> <dropkitd args...>  - fresh virtual hardware + watchdog pe
   sleep 1
   "$B/dropkit-wd"    > "$O/$n.wd.log"    2>&1 & WD=$!
   sleep 1
-  "$B/dropkitd" -L "$O/$n.csv" -R "$O/$n.report" "$@" > "$O/$n.out" 2>&1
+  "$B/dropkitd" -T "$TA" -L "$O/$n.csv" -R "$O/$n.report" "$@" > "$O/$n.out" 2>&1
   kill $WD $HW 2>/dev/null; wait $WD $HW 2>/dev/null
   grep -E "timing.interval_dev_max|timing.abs_dev_p999|deadline_misses|volume_error|steady_flow|final.alarm|detection_latency|watchdog.cut" "$O/$n.report" | sed 's/^/   /'
 }
@@ -31,6 +35,11 @@ load_on()  { "$B/dropkit-load" "$@" > "$O/load.log" 2>&1 & LD=$!; sleep 0.5; }
 load_off() { kill $LD 2>/dev/null; wait $LD 2>/dev/null; LD=; }
 
 NCPU=$(pidin info 2>/dev/null | sed -n 's/.*Processors: *\([0-9]*\).*/\1/p'); NCPU=${NCPU:-1}
+
+# 0. timing guard with the default threshold, whatever DK_TIMING_ALARM says
+TA_SAVE=$TA; TA=3
+run 00_timing_guard_default -t 20 -r 10
+TA=$TA_SAVE
 
 # 1. accuracy: closed loop vs open loop (the syringe is 1.5 % off its label)
 run 01_closed_10mlh   -t "$T" -r 10
@@ -60,7 +69,7 @@ run 11_watchdog_hang   -t 25 -r 10 -H 300@15
   echo "DropKit results - $(uname -a)"
   for f in "$O"/*.report; do
     echo; echo "### $(basename "$f" .report)"
-    grep -E "^(timing|dose|accuracy|final|alarm|watchdog|control.mutex|syringe)" "$f"
+    grep -E "^(timing|dose|accuracy|final|alarm|watchdog|control.mutex|control.timing|syringe)" "$f"
   done
 } > "$O/summary.txt"
 echo "results in $O (summary.txt)"

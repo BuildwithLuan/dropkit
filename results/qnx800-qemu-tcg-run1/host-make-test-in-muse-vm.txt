@@ -1,0 +1,13 @@
+build/host/test_core
+DropKit core tests (simulated pump - not a medical device)
+[accuracy] steady-state volume error over 120 s after 20 s settling
+     1.0 mL/h  open loop  -1.506 %   closed loop  -0.256 %
+    10.0 mL/h  open loop  -1.500 %   closed loop  -0.196 %
+   100.0 mL/h  open loop  -1.500 %   closed loop  +0.020 %
+[safety] fault injected at 30 s, 10 mL/h
+  occlusion  -> OCCLUSION      after 1.332 s, motor off
+  air        -> AIR_IN_LINE    after 0.004 s, motor off
+  runaway    -> OVER_INFUSION  after 0.136 s, motor off
+  freeflow   -> FREE_FLOW      after 0.201 s (pump idle)
+[vtbi] 1.000 mL at 100 mL/h -> state DONE, delivered 999.63 uL (-0.04 %)
+RESULT: all tests passed

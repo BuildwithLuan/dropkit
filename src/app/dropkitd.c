@@ -33,13 +33,13 @@
 
 /* ------------------------------------------------------------------ */
 static struct {
-    int    ctrl_prio, log_prio, io_prio, cpu, pi, inversion_cs_us, open_loop;
+    int    ctrl_prio, log_prio, io_prio, cpu, pi, inversion_cs_us, open_loop, timing_n;
     long   period_us;
     double rate_ml_h, vtbi_ml, duration_s, fault_at_s, hang_at_s;
     long   hang_ms;
     uint32_t fault_bits;
     const char *log_path, *report_path;
-} opt = { 63, 10, 10, -1, 1, 0, 0, 1000, 10.0, 0, 0, -1, -1, 0, 0, "/tmp/dropkit_log.csv", "/tmp/dropkit_report.txt" };
+} opt = { 63, 10, 10, -1, 1, 0, 0, 3, 1000, 10.0, 0, 0, -1, -1, 0, 0, "/tmp/dropkit_log.csv", "/tmp/dropkit_report.txt" };
 
 static dk_hw_t        *hw;
 static pthread_mutex_t lock;
@@ -328,6 +328,7 @@ static void report(FILE *f)
     fprintf(f, "control.mutex_protocol  %s\n", opt.pi ? "PTHREAD_PRIO_INHERIT" : "PTHREAD_PRIO_NONE");
     fprintf(f, "control.cpu             %d\n", opt.cpu);
     fprintf(f, "logger.critical_section_us %d\n", opt.inversion_cs_us);
+    fprintf(f, "control.timing_alarm_n  %d%s\n", opt.timing_n, opt.timing_n ? "" : " (disabled)");
     fprintf(f, "loop                    %s\n", opt.open_loop ? "open (encoder only)" : "closed (encoder + flow sensor fusion)");
     fprintf(f, "syringe_gain_true       %.5f\n", hw->gain_true);
     fprintf(f, "syringe_gain_estimated  %.5f\n", ctl.g_hat);
@@ -357,6 +358,7 @@ static void usage(const char *a)
       "  -n           use PTHREAD_PRIO_NONE instead of priority inheritance\n"
       "  -I us        logger holds the shared mutex this long (inversion demo)\n"
       "  -o           open loop: do not correct with the flow sensor\n"
+      "  -T n         TIMING alarm after n consecutive late ticks (3; 0 = off, e.g. emulators)\n"
       "scripted run:\n"
       "  -t s         run for s seconds, then print a report and exit\n"
       "  -r mL/h      rate (10)      -v mL  volume to be infused (0 = none)\n"
@@ -368,13 +370,14 @@ static void usage(const char *a)
 int main(int argc, char **argv)
 {
     int o;
-    while ((o = getopt(argc, argv, "p:P:c:nI:ot:r:v:f:H:L:R:h")) != -1) switch (o) {
+    while ((o = getopt(argc, argv, "p:P:c:nI:oT:t:r:v:f:H:L:R:h")) != -1) switch (o) {
         case 'p': opt.ctrl_prio = atoi(optarg); break;
         case 'P': opt.period_us = atol(optarg); break;
         case 'c': opt.cpu = atoi(optarg); break;
         case 'n': opt.pi = 0; break;
         case 'I': opt.inversion_cs_us = atoi(optarg); break;
         case 'o': opt.open_loop = 1; break;
+        case 'T': opt.timing_n = atoi(optarg); break;
         case 't': opt.duration_s = atof(optarg); break;
         case 'r': opt.rate_ml_h = atof(optarg); break;
         case 'v': opt.vtbi_ml = atof(optarg); break;
@@ -400,6 +403,7 @@ int main(int argc, char **argv)
 
     dk_ctrl_init(&ctl);
     ctl.closed_loop = !opt.open_loop;
+    ctl.timing_alarm_n = opt.timing_n;
     dk_jitter_init(&jit);
     dk_trumpet_init(&trump, 0);
 

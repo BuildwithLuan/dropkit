@@ -27,6 +27,7 @@ typedef struct {
     double vtbi_ul;            /* volume to be infused (0 = unlimited) */
     int    closed_loop;        /* 1: fuse flow sensor to correct syringe error */
     double p_occl;             /* mmHg occlusion limit */
+    int    timing_alarm_n;     /* consecutive late ticks that trip TIMING (0 = off) */
     /* state */
     dk_state_t state;
     dk_alarm_t alarm;

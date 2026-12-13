@@ -33,6 +33,7 @@ void dk_ctrl_init(dk_ctrl_t *c)
     memset(c, 0, sizeof *c);
     c->closed_loop = 1;
     c->p_occl = 300.0;
+    c->timing_alarm_n = 3;
     c->g_hat = 1.0;
 }
 
@@ -79,9 +80,9 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
         if (!pump_driving && c->state != DK_ZEROING && c->t_state > 3.0 && sens > 1.5) {
             if (++c->freeflow_run > (int)(0.2 / dt)) raise_alarm(c, DK_ALM_FREEFLOW);
         } else c->freeflow_run = 0;
-        /* timing: three consecutive missed deadlines */
+        /* timing: N consecutive missed deadlines (default 3) */
         c->late_run = in->late ? c->late_run + 1 : 0;
-        if (c->late_run >= 3 && pump_driving) raise_alarm(c, DK_ALM_TIMING);
+        if (c->timing_alarm_n > 0 && c->late_run >= c->timing_alarm_n && pump_driving) raise_alarm(c, DK_ALM_TIMING);
         /* watchdog cut the relay behind our back */
         if (pump_driving && c->out_enable && !in->relay_on && c->t_state > 0.01)
             raise_alarm(c, DK_ALM_WATCHDOG);
