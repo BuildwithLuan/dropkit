@@ -57,6 +57,7 @@ typedef struct {
     double   integ;
     double   bubble_t, freeflow_t; /* s the condition has held (measured dt, not tick count) */
     int      late_run, stale_run;
+    double   stale_t;          /* time without a fresh sensor sample */
     int      bolus_aborted;    /* a bolus was cut short by an alarm or a stop */
     double   bolus_left_ul, bolus_rate_ul_s, bolus_given_ul;
     double   relief_left_ul;

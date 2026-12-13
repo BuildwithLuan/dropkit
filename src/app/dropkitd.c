@@ -472,14 +472,16 @@ static void *msg_thread(void *arg)
         int rcvid = MsgReceive(att->chid, &u, sizeof u, &info);
         if (rcvid == -1) { if (errno == EINTR) continue; perror("MsgReceive"); break; }
         if (rcvid == 0) { if (u.p.code == _PULSE_CODE_DISCONNECT) ConnectDetach(u.p.scoid); continue; }
-        if (info.msglen < sizeof u.type) { MsgError(rcvid, EBADMSG); continue; }
+        size_t mlen = info.msglen > 0 ? (size_t)info.msglen : 0;        /* bytes received   */
+        size_t slen = info.srcmsglen > 0 ? (size_t)info.srcmsglen : 0;  /* bytes the client sent */
+        if (mlen < sizeof u.type) { MsgError(rcvid, EBADMSG); continue; }
         if (u.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }
         if (u.type > _IO_BASE && u.type <= _IO_MAX) { MsgError(rcvid, ENOSYS); continue; }
         if (u.type == DK_MSG_CMD) {
             /* the declared length must fit the text field and what was actually received */
             size_t hdr = offsetof(dk_msg_t, text);
-            if (info.msglen < hdr || info.srcmsglen > sizeof u.m || u.m.len > sizeof u.m.text
-                || (size_t)u.m.len > info.msglen - hdr) { MsgError(rcvid, EBADMSG); continue; }
+            if (mlen < hdr || slen > sizeof u.m || u.m.len > sizeof u.m.text
+                || (size_t)u.m.len > mlen - hdr) { MsgError(rcvid, EBADMSG); continue; }
             char line[sizeof u.m.text + 1];
             memcpy(line, u.m.text, u.m.len); line[u.m.len] = 0;
             pthread_setschedprio(pthread_self(), opt.io_prio);   /* do not run commands above the control loop */

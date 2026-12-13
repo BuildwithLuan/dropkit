@@ -40,7 +40,7 @@ DropKit drives a simulated syringe pump in 0.05 µL microsteps. A 1 ms control l
 - **Starts fast.** Drive slack (15 µL in the model) is taken up at 60 mL/h until the line
   pressurises. At 1 mL/h a plain start delivered nothing for almost a minute.
 - **Doses exactly.** A PI loop drives delivered volume onto the programmed volume integral,
-  with VTBI (volume to be infused) and a rate cap of +10 % or +0.05 µL/s, whichever is larger (at 1 mL/h that is +18 %). Boluses run at the drug-library entry's
+  with VTBI (volume to be infused) and a rate cap of +10 % plus 0.05 µL/s (at 1 mL/h that is +28 %). Boluses run at the drug-library entry's
   capped bolus rate (slow push).
 - **Stops safely.** It detects downstream occlusion (a step/flow mismatch before the pressure limit at
   ≥ 7 mL/h; below that the pressure limit or under-infusion), plus air-in-line, runaway motor,

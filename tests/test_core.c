@@ -346,6 +346,22 @@ int main(void)
         printf("  sensors frozen -> %s\n", dk_alarm_name(s->c.alarm));
         CHECK(s->c.alarm == DK_ALM_SENSOR, "stale sensors not detected");
     }
+    {   /* after a 43 ms stall the queued timer pulses arrive microseconds apart: the sensor
+         * sample cannot have changed between them, and that must not look like frozen sensors */
+        sim_t *s = &S; sim_init(s, 26, 1);
+        s->c.timing_alarm_n = 0;                  /* timing guard off, as on an emulator: the gap
+                                                     itself would otherwise trip TIMING (see above) */
+        sim_start(s, 10.0, 0); sim_run(s, 30.0);
+        for (int k = 0; k < 43; k++) {
+            double dt = k == 0 ? 43e-3 : 2e-6;
+            if (k == 0) dk_plant_step(&s->p, dt, s->c.out_msps, s->c.out_enable, 0, s->c.out_clamp);
+            dk_inputs_t in = { .dt = dt, .encoder = s->p.steps, .flow = s->p.meas_flow, .pressure = s->p.meas_press,
+                               .bubble = s->p.bubble, .relay_on = s->c.out_enable, .sensor_stale = k > 0 };
+            dk_ctrl_tick(&s->c, &in);
+        }
+        printf("  43 queued ticks after a 43 ms stall, timing guard off -> %s\n", s->c.state == DK_ALARM ? dk_alarm_name(s->c.alarm) : "no alarm");
+        CHECK(s->c.state != DK_ALARM, "catch-up burst raised an alarm");
+    }
     {   /* a bolus cut short by an alarm is reported as aborted, not completed */
         sim_t *s = &S; sim_init(s, 25, 1);
         sim_start(s, 10.0, 0); sim_run(s, 30.0);

@@ -25,7 +25,9 @@
 #define PRIME_MAX   60.0    /* uL: no pressure after this much travel -> no flow   */
 #define PRIME_TIME_MAX 10.0 /* s: fast start never reached the line (motor not moving) */
 #define RELIEF_TIME_MAX 2.0 /* s: back-off must finish, else stop the motor anyway */
-#define SENSOR_STALE_N 20   /* consecutive ticks without a fresh sensor sample */
+#define SENSOR_STALE_N 20   /* consecutive ticks without a fresh sensor sample ...   */
+#define SENSOR_STALE_S 0.02 /* ... that also span 20 ms: queued timer pulses after a
+                               stall arrive microseconds apart and are not "frozen"   */
 #define CAP_FRAC    0.10    /* rate correction cap: +10 % of the target ...        */
 #define CAP_ABS     0.05    /* ... plus 0.05 uL/s (0.18 mL/h) so very low rates can still correct */
 #define RELIEF_RATE 166.7   /* uL/s (600 mL/h) plunger back-off                    */
@@ -85,7 +87,7 @@ void dk_ctrl_start(dk_ctrl_t *c, double rate_ml_h, double vtbi_ml)
     c->t_run = 0; c->integ = 0; c->prime_ul = 0; c->live_t = 0;
     c->zero_sum = c->zero_t = c->p_sum = c->zero_sum2 = c->p_sum2 = 0; c->zero_n = 0; c->zero_retries = 0;
     c->win_step = c->win_sens = c->fast_step = c->fast_sens = 0;
-    c->bubble_t = c->freeflow_t = 0; c->late_run = c->stale_run = 0;
+    c->bubble_t = c->freeflow_t = 0; c->late_run = c->stale_run = 0; c->stale_t = 0;
     c->bolus_left_ul = c->bolus_given_ul = 0; c->bolus_aborted = 0;
     c->line_live = 0;
     enter(c, DK_ZEROING);
@@ -142,8 +144,9 @@ void dk_ctrl_tick(dk_ctrl_t *c, const dk_inputs_t *in)
          * back to back after a stall, so a long gap alone does not make a run) */
         if (c->timing_alarm_n > 0 && pump_driving &&
             (c->late_run >= c->timing_alarm_n || in->dt > 10.0 * c->period_s)) raise_alarm(c, DK_ALM_TIMING);
-        c->stale_run = in->sensor_stale ? c->stale_run + 1 : 0;
-        if (pump_driving && c->stale_run >= SENSOR_STALE_N) raise_alarm(c, DK_ALM_SENSOR);
+        if (in->sensor_stale) { c->stale_run++; c->stale_t += dt; } else { c->stale_run = 0; c->stale_t = 0; }
+        if (pump_driving && c->stale_run >= SENSOR_STALE_N && c->stale_t >= SENSOR_STALE_S)
+            raise_alarm(c, DK_ALM_SENSOR);
     }
 
     switch (c->state) {

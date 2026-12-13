@@ -241,10 +241,10 @@ Volume error over 300 s after 20 s settling. "Closed + cal" runs a 30 s calibrat
 
 | Rate | Open loop | Closed loop | Closed + cal | Worst 30 s window (closed + cal) |
 |---|---|---|---|---|
-| 0.5 mL/h | −1.26 % | −1.26 % | −0.11 % | −0.37 … +1.25 % |
-| 1 mL/h | −1.43 % | −1.43 % | −0.13 % | −0.20 … +0.30 % |
-| 2 mL/h | −1.46 % | −1.46 % | +0.09 % | +0.05 … +0.30 % |
-| 5 mL/h | −1.49 % | −1.49 % | +0.01 % | −0.00 … +0.10 % |
+| 0.5 mL/h | −1.23 % | −1.23 % | −0.07 % | −0.37 … +1.55 % |
+| 1 mL/h | −1.43 % | −1.43 % | −0.12 % | −0.20 … +0.38 % |
+| 2 mL/h | −1.47 % | −1.47 % | +0.10 % | +0.07 … +0.28 % |
+| 5 mL/h | −1.49 % | −1.49 % | +0.05 % | +0.04 … +0.12 % |
 | 10 mL/h | −1.50 % | +0.02 % | +0.30 % | +0.23 … +0.39 % |
 | 100 mL/h | −1.50 % | −0.03 % | +0.07 % | +0.06 … +0.07 % |
 
@@ -275,15 +275,34 @@ Free flow (5 µL/s siphon) while infusing 10 mL/h: OVER_INFUSION after 3.38 s; 2
 the line before the alarm. In the 20 s after the alarm: **0.0 µL with the clamp, 102.5 µL
 without**. Idle pump: FREE_FLOW after 0.20 s.
 
-Bolus on a 10 mL/h basal: `generic` 1.00 mL at 200 mL/h took 18.0 s, 997.0 µL above basal
-(−0.30 %); `slowpush_demo` 1.00 mL at its 60 mL/h cap took 60.0 s, 1002.6 µL (+0.26 %).
+Bolus on a 10 mL/h basal: `generic` 1.00 mL at 200 mL/h took 18.0 s, 996.9 µL above basal
+(−0.31 %); `slowpush_demo` 1.00 mL at its 60 mL/h cap took 60.0 s, 1002.6 µL (+0.26 %).
 Rejected: `slowpush_demo` 2.0 mL (limit 1.0), `nobolus_demo` any bolus, `generic` 300 mL/h
 (limit 200). Commands: replay, out-of-order, 708 ms old, from the future, and unenveloped
 commands were all rejected; a valid command after them was accepted. A table with one limit
 changed by 1 mL/h fails the CRC self-test.
 
-Other faults at 10 mL/h: occlusion 1.37 s, air 4 ms, runaway 131 ms. A 1.000 mL VTBI at
-100 mL/h delivered 998.56 µL (−0.14 %).
+Other faults at 10 mL/h: occlusion 1.36 s, air 5 ms, runaway 131 ms. A 1.000 mL VTBI at
+100 mL/h delivered 998.56 µL (−0.14 %). The stop command is accepted even when stale, replayed
+or unenveloped; a sequence number near `UINT64_MAX` is rejected (`ERANGE`) and does not lock out
+later commands.
+
+Robustness (unit tests, added after review):
+
+| Case | Result |
+|---|---|
+| Tick period alternating 0.4 / 1.6 ms, air in line | AIR_IN_LINE after 6 ms (bubble detection is time-based) |
+| One 30 ms gap in the control loop | TIMING alarm (one gap > 10 periods trips, not only repeated late ticks) |
+| Motor jammed during fast start | UNDER_INFUSION at 10 s (prime time limit) |
+| Plunger back-off with a jammed motor | relief times out after 2 s, motor off, reported |
+| Sensors frozen (no new hardware tick) | SENSOR_STALE after 20 ticks |
+| Occlusion during a bolus | bolus reported ABORTED after 105.7 of 1000 µL |
+| Sensor zero drifting 0 / 0.00001 / 0.0001 µL/s per s, 10 mL/h, 300 s | volume error −0.38 / −0.44 / −0.92 % |
+| Occlusion at 1 mL/h | UNDER_INFUSION after 24 s (the early step/flow check needs ≥ ~7 mL/h) |
+| 1 mL/h with a 50 µL deficit | commanded flow capped at +28 % of the rate |
+
+The default plant has no zero drift; the drift rows show how much the 2 s auto-zero depends on
+that assumption.
 <!-- RESULTS:END -->
 
 ## Limitations, and what is built versus design-only
