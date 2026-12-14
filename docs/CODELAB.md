@@ -9,7 +9,7 @@ watchdog process: a guided, hands-on tour of a working codebase, with a measurem
 | Level | intermediate C. No prior QNX experience needed. |
 | You need | QNX SDP 8.0 (free non-commercial licence), a Linux host (SDP also runs on Windows; the commands here are for Linux), and a QNX 8.0 x86_64 target (QEMU; KVM strongly recommended for the timing steps) |
 | You build | `dropkitd`, the controller of a **simulated** precision infusion pump, plus its virtual hardware, watchdog and communication process |
-| Source | this repository (Apache-2.0) |
+| Source | https://github.com/buildwithluan/dropkit (Apache-2.0) |
 
 > ⚠️ The pump is simulated. This is a teaching example, **not a medical device**.
 
@@ -85,7 +85,7 @@ the scenarios; the README's limitations say what this does not show.
 4. Get the sources and build for both the host and QNX:
 
    ```sh
-   git clone <this repo> dropkit && cd dropkit
+   git clone https://github.com/buildwithluan/dropkit dropkit && cd dropkit
    make && make test        # host: deterministic controller tests, should print "all tests passed"
    make qnx                 # QNX: build/qnx-x86_64/*
    ```

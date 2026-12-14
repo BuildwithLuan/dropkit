@@ -202,6 +202,15 @@ on the next start.
 <!-- RESULTS:BEGIN -->
 Measured by `scripts/run_demo.sh`.
 
+### Evidence that it builds and runs on QNX 8.0
+
+| What | Where to look |
+|---|---|
+| Built with the QNX SDP 8.0 toolchain (`qcc -Vgcc_ntox86_64`), 0 warnings | [`results/qnx800-qemu-tcg-run7/build-qnx-v5.4.log`](results/qnx800-qemu-tcg-run7/build-qnx-v5.4.log) |
+| Target is QNX 8.0.0 x86_64: `uname -a` → `QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64` | [`qnx-serial-run7.log`](results/qnx800-qemu-tcg-run7/qnx-serial-run7.log) lines 28 and 409 |
+| Every scenario ran on that target: `failed scenarios: none`, then each report (`platform QNX 8.0.0 x86pc`) | same log, line 406 onwards |
+| QNX APIs in the code (pulse timer, resource manager, message passing, PI mutex, runmask) | "QNX techniques used and where" above |
+
 ### On QNX 8.0 (reference run 7)
 
 [`results/qnx800-qemu-tcg-run7/`](results/qnx800-qemu-tcg-run7/): DropKit v5.4 (sw 1.3.4) on
@@ -477,9 +486,22 @@ partly:
 
 ## Build and run
 
+### Quick start (fresh clone)
+
+```sh
+git clone https://github.com/buildwithluan/dropkit && cd dropkit
+make && make test                      # host (Linux, gcc): prints "RESULT: all tests passed"
+source ~/qnx800/qnxsdp-env.sh && make qnx   # QNX 8.0 x86_64 binaries in build/qnx-x86_64/
+```
+
+Then put the binaries on a QNX 8.0 target (below) and run `sh run_demo.sh`.
+
 ### Requirements
 
-- **QNX SDP 8.0** (free non-commercial licence: [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere)), on a Linux or Windows host.
+- **QNX SDP 8.0** (QNX Neutrino 8.0; free non-commercial licence: [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere)), on a Linux or Windows host.
+  Toolchain: `qcc -Vgcc_ntox86_64` from the SDP (on `PATH` after `source qnxsdp-env.sh`); `make qnx` calls it.
+- Host: Linux with `make` and `gcc` (for `make test`) and `qemu-system-x86_64` (tested: QEMU 8.2.2
+  without KVM; use KVM for meaningful timing).
 - A QNX 8.0 target. Tested on **x86_64 under QEMU** (no KVM), built with `mkqnximage`.
   `ARCH=aarch64le` (Raspberry Pi 4) should build but has not been tested.
 
@@ -497,9 +519,11 @@ make qnx ARCH=aarch64le                # → ARM64 targets (untested)
 Get `build/qnx-x86_64/` and `scripts/` onto the target. With a working network, `scp` into a
 QEMU image made by `mkqnximage --type=qemu --ssh-ident=none` is simplest. In our image `sshd`
 crashed, so we baked the binaries into the image and ran everything from the serial console.
-In the `mkqnximage` working folder (paths shortened to `<repo>`):
+In a `mkqnximage` working folder (paths shortened to `<repo>`):
 
 ```sh
+# first time: mkdir ~/qnx-vm && cd ~/qnx-vm && mkqnximage --type=qemu --arch=x86_64 (CODELAB Step 0)
+mkdir -p local/snippets
 # local/snippets/data_files.custom: one line per file, copied to /data/dropkit in the image
 [uid=0 gid=0 perms=0755] dropkit/dropkitd=<repo>/build/qnx-x86_64/dropkitd
 #   ... same for dropkit-hwsim dropkit-wd dropkit-load dropkit-comm dropkit-ctl test_core
