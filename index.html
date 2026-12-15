@@ -35,6 +35,24 @@ button:disabled{background:#475569;cursor:not-allowed}
 small,a{color:#93c5fd}
 .bar{min-width:0}.bar-row{background:#182740;border-radius:6px;padding:7px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair .flow{margin:0;min-width:0;padding:12px}
+.pair .flow svg{min-height:43px}
+.pair h3{margin:0 0 6px;font-size:clamp(12px,2vw,16px);line-height:1.25}
+.pair .flow-state{font-size:12px;min-height:2.6em}
+.pair-caption{font-size:12px;color:#b9cce1;margin:8px 0 17px}
+.pair-note{color:#b9cce1;font-size:13px}
+.flow .plunger{transform:translateX(0);transition:transform .42s ease-out}
+.flow[data-drive=waiting] .plunger{transform:translateX(10px)}
+.flow[data-drive=stopped] .plunger{transform:translateX(0)}
+.flow[data-drive=relief] .plunger,.flow[data-drive=released-relief] .plunger{transform:translateX(-19px)}
+.flow[data-drive=waiting] .flow-state::before{background:#fbbf24}
+.flow[data-drive=relief] .pressure{opacity:.18}
+.flow[data-drive=relief] .pile{opacity:.55}
+.flow[data-drive=relief] .pile:nth-of-type(odd){visibility:hidden}
+.flow[data-drive=released-relief] .flush.low-hide{display:none}
+@media(max-width:420px){.pair{gap:6px}.pair .flow{padding:7px}.pair .flow-state{font-size:11px}.pair .flow svg{min-height:35px}}
 </style></head><body><main>
 <span class="badge">Interactive replay of recorded QNX results</span>
 <h1>The motor stopped. What happens when the blockage clears?</h1>
@@ -42,7 +60,8 @@ small,a{color:#93c5fd}
 
 <section class="card" aria-label="Card 1">
 <h2>1. Block the line</h2>
-<figure class="flow" id="flowDiagram" data-phase="flowing">
+<div class="pair" role="group" aria-label="Illustrative comparison of two syringe controllers"><figure class="flow" id="flowDiagram" data-phase="flowing" data-drive="running">
+<h3>QNX / DropKit</h3>
 <p class="flow-state" id="flowState">Flowing → outlet</p>
 <svg viewBox="0 0 700 108" aria-hidden="true" focusable="false">
 <defs>
@@ -57,6 +76,102 @@ small,a{color:#93c5fd}
  <path d="M26 36H674M26 72H674" fill="none" stroke="url(#glass)" stroke-width="7"/>
  <path d="M28 52H672" fill="none" stroke="#54cce4" stroke-opacity=".13" stroke-dasharray="4 8"/>
  <rect class="pressure" x="300" y="27" width="236" height="51" fill="url(#pressure)"/>
+<ellipse class="particle" cx="34" cy="35" rx="4" ry="1.80" style="--delay:0.00s;--dur:2.30s"/>
+ <ellipse class="particle" cx="123" cy="54" rx="5" ry="2.22" style="--delay:-0.41s;--dur:2.47s"/>
+ <ellipse class="particle" cx="212" cy="37" rx="6" ry="2.64" style="--delay:-0.82s;--dur:2.64s"/>
+ <ellipse class="particle" cx="301" cy="56" rx="7" ry="1.80" style="--delay:-1.23s;--dur:2.81s"/>
+ <ellipse class="particle" cx="390" cy="39" rx="8" ry="2.22" style="--delay:-1.64s;--dur:2.98s"/>
+ <ellipse class="particle" cx="479" cy="58" rx="9" ry="2.64" style="--delay:-2.05s;--dur:2.30s"/>
+ <ellipse class="particle" cx="568" cy="41" rx="4" ry="1.80" style="--delay:-2.46s;--dur:2.47s"/>
+ <ellipse class="particle" cx="657" cy="60" rx="5" ry="2.22" style="--delay:-2.87s;--dur:2.64s"/>
+ <ellipse class="particle" cx="121" cy="43" rx="6" ry="2.64" style="--delay:-0.28s;--dur:2.81s"/>
+ <ellipse class="particle" cx="210" cy="62" rx="7" ry="1.80" style="--delay:-0.69s;--dur:2.98s"/>
+ <ellipse class="particle" cx="299" cy="45" rx="8" ry="2.22" style="--delay:-1.10s;--dur:2.30s"/>
+ <ellipse class="particle" cx="388" cy="64" rx="9" ry="2.64" style="--delay:-1.51s;--dur:2.47s"/>
+ <ellipse class="particle" cx="477" cy="47" rx="4" ry="1.80" style="--delay:-1.92s;--dur:2.64s"/>
+ <ellipse class="particle" cx="566" cy="66" rx="5" ry="2.22" style="--delay:-2.33s;--dur:2.81s"/>
+ <ellipse class="particle" cx="655" cy="49" rx="6" ry="2.64" style="--delay:-2.74s;--dur:2.98s"/>
+ <ellipse class="particle" cx="119" cy="68" rx="7" ry="1.80" style="--delay:-0.15s;--dur:2.30s"/>
+ <ellipse class="particle" cx="208" cy="51" rx="8" ry="2.22" style="--delay:-0.56s;--dur:2.47s"/>
+ <ellipse class="particle" cx="297" cy="70" rx="9" ry="2.64" style="--delay:-0.97s;--dur:2.64s"/>
+ <ellipse class="particle" cx="386" cy="53" rx="4" ry="1.80" style="--delay:-1.38s;--dur:2.81s"/>
+ <ellipse class="particle" cx="475" cy="36" rx="5" ry="2.22" style="--delay:-1.79s;--dur:2.98s"/>
+ <ellipse class="particle" cx="564" cy="55" rx="6" ry="2.64" style="--delay:-2.20s;--dur:2.30s"/>
+ <ellipse class="particle" cx="653" cy="38" rx="7" ry="1.80" style="--delay:-2.61s;--dur:2.47s"/>
+ <ellipse class="particle" cx="117" cy="57" rx="8" ry="2.22" style="--delay:-0.02s;--dur:2.64s"/>
+ <ellipse class="particle" cx="206" cy="40" rx="9" ry="2.64" style="--delay:-0.43s;--dur:2.81s"/>
+ <ellipse class="particle" cx="295" cy="59" rx="4" ry="1.80" style="--delay:-0.84s;--dur:2.98s"/>
+ <ellipse class="particle" cx="384" cy="42" rx="5" ry="2.22" style="--delay:-1.25s;--dur:2.30s"/>
+ <circle class="pile" cx="527" cy="34" r="2" fill="#a5f3fc" style="--delay:0.00s"/>
+ <circle class="pile" cx="504" cy="45" r="3" fill="#fdead1" style="--delay:0.07s"/>
+ <circle class="pile" cx="481" cy="56" r="4" fill="#fee0ab" style="--delay:0.14s"/>
+ <circle class="pile" cx="458" cy="67" r="2" fill="#a5f3fc" style="--delay:0.21s"/>
+ <circle class="pile" cx="435" cy="39" r="3" fill="#fdead1" style="--delay:0.28s"/>
+ <circle class="pile" cx="516" cy="50" r="4" fill="#fee0ab" style="--delay:0.35s"/>
+ <circle class="pile" cx="493" cy="61" r="2" fill="#a5f3fc" style="--delay:0.42s"/>
+ <circle class="pile" cx="470" cy="72" r="3" fill="#fdead1" style="--delay:0.00s"/>
+ <circle class="pile" cx="447" cy="44" r="4" fill="#fee0ab" style="--delay:0.07s"/>
+ <circle class="pile" cx="424" cy="55" r="2" fill="#a5f3fc" style="--delay:0.14s"/>
+ <circle class="pile" cx="505" cy="66" r="3" fill="#fdead1" style="--delay:0.21s"/>
+ <circle class="pile" cx="482" cy="38" r="4" fill="#fee0ab" style="--delay:0.28s"/>
+ <circle class="pile" cx="459" cy="49" r="2" fill="#a5f3fc" style="--delay:0.35s"/>
+ <circle class="pile" cx="436" cy="60" r="3" fill="#fdead1" style="--delay:0.42s"/>
+ <circle class="pile" cx="517" cy="71" r="4" fill="#fee0ab" style="--delay:0.00s"/>
+ <circle class="pile" cx="494" cy="43" r="2" fill="#a5f3fc" style="--delay:0.07s"/>
+ <circle class="pile" cx="471" cy="54" r="3" fill="#fdead1" style="--delay:0.14s"/>
+ <circle class="pile" cx="448" cy="65" r="4" fill="#fee0ab" style="--delay:0.21s"/>
+ <circle class="pile" cx="425" cy="37" r="2" fill="#a5f3fc" style="--delay:0.28s"/>
+ <circle class="pile" cx="506" cy="48" r="3" fill="#fdead1" style="--delay:0.35s"/>
+ <circle class="pile" cx="483" cy="59" r="4" fill="#fee0ab" style="--delay:0.42s"/>
+ <circle class="pile" cx="460" cy="70" r="2" fill="#a5f3fc" style="--delay:0.00s"/>
+ <circle class="pile" cx="437" cy="42" r="3" fill="#fdead1" style="--delay:0.07s"/>
+ <ellipse class="flush low-hide" cx="469" cy="36" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.00s"/>
+ <ellipse class="flush low-hide" cx="480" cy="49" rx="6" ry="2.3" fill="#a5f3fc" style="--delay:0.06s"/>
+ <ellipse class="flush low-hide" cx="491" cy="62" rx="7" ry="2.3" fill="#a5f3fc" style="--delay:0.11s"/>
+ <ellipse class="flush low-hide" cx="502" cy="42" rx="8" ry="2.3" fill="#a5f3fc" style="--delay:0.17s"/>
+ <ellipse class="flush" cx="513" cy="55" rx="9" ry="2.3" fill="#a5f3fc" style="--delay:0.22s"/>
+ <ellipse class="flush low-hide" cx="524" cy="68" rx="10" ry="2.3" fill="#a5f3fc" style="--delay:0.28s"/>
+ <ellipse class="flush low-hide" cx="471" cy="48" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.33s"/>
+ <ellipse class="flush low-hide" cx="482" cy="61" rx="6" ry="2.3" fill="#a5f3fc" style="--delay:0.39s"/>
+ <ellipse class="flush low-hide" cx="493" cy="41" rx="7" ry="2.3" fill="#a5f3fc" style="--delay:0.00s"/>
+ <ellipse class="flush low-hide" cx="504" cy="54" rx="8" ry="2.3" fill="#a5f3fc" style="--delay:0.06s"/>
+ <ellipse class="flush low-hide" cx="515" cy="67" rx="9" ry="2.3" fill="#a5f3fc" style="--delay:0.11s"/>
+ <ellipse class="flush" cx="526" cy="47" rx="10" ry="2.3" fill="#a5f3fc" style="--delay:0.17s"/>
+ <ellipse class="flush low-hide" cx="473" cy="60" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.22s"/>
+ <ellipse class="flush low-hide" cx="484" cy="40" rx="6" ry="2.3" fill="#a5f3fc" style="--delay:0.28s"/>
+ <ellipse class="flush low-hide" cx="495" cy="53" rx="7" ry="2.3" fill="#a5f3fc" style="--delay:0.33s"/>
+ <ellipse class="flush low-hide" cx="506" cy="66" rx="8" ry="2.3" fill="#a5f3fc" style="--delay:0.39s"/>
+ <ellipse class="flush" cx="517" cy="46" rx="9" ry="2.3" fill="#a5f3fc" style="--delay:0.00s"/>
+ <ellipse class="flush low-hide" cx="528" cy="59" rx="10" ry="2.3" fill="#a5f3fc" style="--delay:0.06s"/>
+ <ellipse class="flush low-hide" cx="475" cy="39" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.11s"/>
+ <g class="gate"><rect x="535" y="25" width="13" height="58" rx="2" fill="#ff886e"/><path d="m538 37 7-8m-7 23 7-8m-7 23 7-8m-7 23 7-8" stroke="#7a3029" stroke-width="2"/></g>
+</g>
+<path d="M630 94h36m-7-5 7 5-7 5" fill="none" stroke="#95bad0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="syringe" transform="translate(0 0)">
+<path d="M148 38h23l18 8h30v15h-30l-18 8h-23" fill="#9dc5db" stroke="#e9f5fb" stroke-width="3"/>
+<rect x="46" y="28" width="119" height="51" rx="9" fill="#123149" stroke="#e9f5fb" stroke-width="3"/>
+<rect x="98" y="33" width="55" height="41" rx="4" fill="#36c6e6" opacity=".7"/>
+<path d="M118 32v10m15-10v8m15-8v10" stroke="#ecfeff" stroke-width="2"/>
+<g class="plunger"><rect x="27" y="48" width="72" height="12" rx="4" fill="#c7dfeb"/><rect x="21" y="35" width="9" height="38" rx="3" fill="#f5fbff"/><rect x="91" y="35" width="11" height="37" rx="3" fill="#8daec0"/></g>
+</g>
+</svg>
+</figure>
+<figure class="flow" id="baselineDiagram" data-phase="flowing" data-drive="running">
+<h3>Other firmware · example</h3>
+<p class="flow-state" id="baselineState">Flowing → outlet</p>
+<svg viewBox="0 0 700 108" aria-hidden="true" focusable="false">
+<defs>
+ <linearGradient id="base-tube" x2="0" y2="1"><stop stop-color="#294760"/><stop offset=".13" stop-color="#15344e"/><stop offset=".65" stop-color="#072237"/><stop offset="1" stop-color="#102b42"/></linearGradient>
+ <linearGradient id="base-glass" x2="0" y2="1"><stop stop-color="#365b73" stop-opacity=".9"/><stop offset=".4" stop-color="#86d6e8" stop-opacity=".08"/><stop offset="1" stop-color="#2a899f" stop-opacity=".5"/></linearGradient>
+ <linearGradient id="base-pressure"><stop stop-color="#0e7490" stop-opacity="0"/><stop offset="1" stop-color="#f97359" stop-opacity=".66"/></linearGradient>
+ <clipPath id="base-insideTube"><rect x="27" y="27" width="646" height="51" rx="22"/></clipPath>
+</defs>
+<rect x="15" y="41" width="670" height="25" rx="7" fill="#25485f" stroke="#62889f"/>
+<rect x="24" y="24" width="652" height="57" rx="25" fill="url(#base-tube)" stroke="#7ca9bf" stroke-width="1.5"/>
+<g clip-path="url(#base-insideTube)">
+ <path d="M26 36H674M26 72H674" fill="none" stroke="url(#base-glass)" stroke-width="7"/>
+ <path d="M28 52H672" fill="none" stroke="#54cce4" stroke-opacity=".13" stroke-dasharray="4 8"/>
+ <rect class="pressure" x="300" y="27" width="236" height="51" fill="url(#base-pressure)"/>
 <ellipse class="particle" cx="34" cy="35" rx="4" ry="1.80" style="--delay:0.00s;--dur:2.30s"/>
  <ellipse class="particle" cx="123" cy="54" rx="5" ry="2.22" style="--delay:-0.41s;--dur:2.47s"/>
  <ellipse class="particle" cx="212" cy="37" rx="6" ry="2.64" style="--delay:-0.82s;--dur:2.64s"/>
@@ -128,9 +243,16 @@ small,a{color:#93c5fd}
  <g class="gate"><rect x="535" y="25" width="13" height="58" rx="2" fill="#ff886e"/><path d="m538 37 7-8m-7 23 7-8m-7 23 7-8m-7 23 7-8" stroke="#7a3029" stroke-width="2"/></g>
 </g>
 <path d="M630 94h36m-7-5 7 5-7 5" fill="none" stroke="#95bad0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="syringe" transform="translate(0 0)">
+<path d="M148 38h23l18 8h30v15h-30l-18 8h-23" fill="#9dc5db" stroke="#e9f5fb" stroke-width="3"/>
+<rect x="46" y="28" width="119" height="51" rx="9" fill="#123149" stroke="#e9f5fb" stroke-width="3"/>
+<rect x="98" y="33" width="55" height="41" rx="4" fill="#36c6e6" opacity=".7"/>
+<path d="M118 32v10m15-10v8m15-8v10" stroke="#ecfeff" stroke-width="2"/>
+<g class="plunger"><rect x="27" y="48" width="72" height="12" rx="4" fill="#c7dfeb"/><rect x="21" y="35" width="9" height="38" rx="3" fill="#f5fbff"/><rect x="91" y="35" width="11" height="37" rx="3" fill="#8daec0"/></g>
+</g>
 </svg>
-<figcaption>Illustration of flow and stored pressure. Particle density, speed and animation timing are not measured.</figcaption>
-</figure>
+</figure></div>
+<p class="pair-caption">Illustration only: animation delays and particle counts are not measured. The other-firmware path is hypothetical, not a tested competitor or operating-system benchmark.</p>
 <p class="step" id="s1">Line blocks — pressure is stored in the compliant line.</p>
 <p class="step" id="s2">Alarm decided.</p>
 <p class="step" id="s3">Virtual forward drive off — <strong><span id="latency">0.77</span> ms</strong> after the alarm was decided.</p>
@@ -144,7 +266,7 @@ small,a{color:#93c5fd}
 <p>Stopping the drive does not release stored pressure. Compare the simulated outlet volume with and without pressure relief.</p>
 <div id="bars" hidden><div class="bar-row"><div>Stop only — <strong><span id="stopOnly">65.74</span> µL</strong></div><div class="bar" id="barBad" style="width:0"></div></div>
 <div class="bar-row"><div>Stop + pressure relief — <strong><span id="stopRelief">2.18</span> µL</strong></div><div class="bar good" id="barGood" style="width:0"></div></div>
-</div><p id="status" role="status">Loading recorded results…</p><p><small>Source: live console demo, scenarios #19 (stop only) and #18 (stop + relief) — a separate run from Card 1. Simulated outlet volume accumulated over 20 s after the blockage cleared, one run per condition, same axis. The live demo raw log is not public in the repository, so no raw-evidence link is attached here; the Run 7 log is not substituted for it.</small></p>
+</div><p id="status" role="status">Loading recorded results…</p><p><small>Source: live console demo, scenarios #19 (stop only) and #18 (stop + relief) — a separate run from Card 1. Simulated outlet volume accumulated over 20 s after the blockage cleared, one run per condition on QNX, same axis. These are two QNX configurations; neither value is from other firmware. The live demo raw log is not public in the repository, so no raw-evidence link is attached here; the Run 7 log is not substituted for it.</small></p>
 <button id="btnRelease" disabled>Release blockage</button>
 </section>
 
@@ -155,12 +277,21 @@ small,a{color:#93c5fd}
   const $ = id => document.getElementById(id);
   const steps = ['s1', 's2', 's3'];
   let pending = [];
+  let stopTimers = [];
   const phases = { flowing: 'Flowing → outlet', blocked: 'Blocked · liquid held upstream', released: 'Blockage cleared · residual liquid exits' };
-  const setFlow = phase => { $('flowDiagram').dataset.phase = phase; $('flowState').textContent = phases[phase]; };
+  const show = (id, state, phase, drive, label) => { $(id).dataset.phase = phase; $(id).dataset.drive = drive; $(state).textContent = label; };
+  const qnx = (phase, drive, label = phases[phase]) => show('flowDiagram', 'flowState', phase, drive, label);
+  const baseline = (phase, drive, label = phases[phase]) => show('baselineDiagram', 'baselineState', phase, drive, label);
+  const stopBeat = 420; // display animation only: not mapped to measurements
+  const baselineBeat = 1260; // hypothetical only
+
   const reset = () => {
     pending.forEach(clearTimeout);
     pending = [];
-    setFlow('flowing');
+    stopTimers.forEach(clearTimeout);
+    stopTimers = [];
+    qnx('flowing','running');
+    baseline('flowing','running');
     steps.forEach(id => $(id).classList.remove('on'));
     $('bars').hidden = true;
     $('barBad').style.width = '0';
@@ -182,19 +313,26 @@ small,a{color:#93c5fd}
     reset();
     $('btnBlock').onclick = () => {
       $('btnBlock').disabled = true;
-      setFlow('blocked');
+      qnx('blocked','waiting','Blocked · alarm sequence');
+      baseline('blocked','waiting','Blocked · drive not yet stopped');
+      stopTimers = [
+        setTimeout(() => qnx('blocked','stopped','Drive off · earlier in replay'),stopBeat),
+        setTimeout(() => qnx('blocked','relief','Plunger backs off · pressure relieved'),stopBeat*2),
+        setTimeout(() => {
+          baseline('blocked','stopped','Drive off · later in replay; no back-off');
+          $('status').textContent = 'Both illustrated drives are off. Release blockage is ready.';
+          $('btnRelease').disabled = false;
+          $('btnRelease').focus();
+        },baselineBeat)
+      ];
       $('status').textContent = 'Blockage detected. Replaying the recorded alarm sequence.';
       pending = steps.map((id,i) => setTimeout(() => {
         $(id).classList.add('on');
-        if (i === steps.length - 1) {
-          $('status').textContent = 'Virtual forward drive off. Release blockage is ready.';
-          $('btnRelease').disabled = false;
-          $('btnRelease').focus();
-        }
       }, i * 420));
     };
     $('btnRelease').onclick = () => {
-      setFlow('released');
+      qnx('released','released-relief','Relief applied · less residual discharge');
+      baseline('released','released','No relief · more residual discharge (example)');
       $('bars').hidden = false;
       $('barBad').style.width = '100%';
       $('barGood').style.width = (relief / stop * 100) + '%';
