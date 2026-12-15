@@ -9,8 +9,26 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.15}
 button{font-size:17px;padding:12px 20px;border-radius:10px;border:0;background:#3b82f6;color:#fff;cursor:pointer;margin:6px 6px 6px 0}
 button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
 button:disabled{background:#475569;cursor:not-allowed}
-.pipe{height:54px;border:3px solid #94a3b8;border-radius:27px;position:relative;overflow:hidden;background:linear-gradient(90deg,#164e63,#0e7490)}
-.block{position:absolute;right:18%;top:0;width:14px;height:100%;background:#f87171;opacity:0;transition:opacity .4s}
+.flow {margin:16px 0 14px;border:1px solid #304967;border-radius:14px;background:#091729;padding:12px 14px}
+.flow svg{display:block;width:100%;height:auto;overflow:visible}
+.flow-state{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#d9f7ff;margin:0 0 3px}
+.flow-state::before{content:"";width:8px;height:8px;border-radius:50%;background:#64e8f9;box-shadow:0 0 12px #64e8f9}
+.flow[data-phase=blocked] .flow-state::before{background:#ff9779;box-shadow:0 0 12px #ff9779}
+.flow figcaption{font-size:12px;color:#b9cce1;margin:2px 0 0}
+.flow .particle{fill:#a5f3fc;animation:through var(--dur) linear var(--delay) infinite}
+.flow .pile,.flow .gate,.flow .pressure,.flow .flush{opacity:0}
+.flow[data-phase=blocked] .particle,.flow[data-phase=released] .particle{opacity:0;animation:none}
+.flow[data-phase=blocked] .gate{opacity:1}
+.flow[data-phase=blocked] .pressure{opacity:1;transition:opacity .6s}
+.flow[data-phase=blocked] .pile{animation:queue .55s ease-out var(--delay) both}
+.flow[data-phase=released] .flush{animation:drain 1.15s cubic-bezier(.16,.64,.42,1) var(--delay) both}
+@keyframes through{from{transform:translateX(0)}to{transform:translateX(700px)}}
+@keyframes queue{from{opacity:0;transform:translateX(-100px)}to{opacity:.9;transform:translateX(0)}}
+@keyframes drain{0%{opacity:0;transform:translateX(0)}10%{opacity:1}72%{opacity:1}100%{opacity:.14;transform:translateX(118px)}}
+@media(prefers-reduced-motion:reduce){
+ .flow .particle,.flow[data-phase=blocked] .pile,.flow[data-phase=released] .flush{animation:none!important}
+ .flow[data-phase=blocked] .pile{opacity:.9}.flow[data-phase=released] .flush{opacity:.7;transform:translateX(80px)}
+}
 .step{opacity:.35;margin:8px 0}.step.on{opacity:1;font-weight:700}
 .bar-row{margin:14px 0}.bar{height:34px;border-radius:6px;background:#f87171;min-width:2px;transition:width .8s}
 .bar.good{background:#34d399}
@@ -24,7 +42,95 @@ small,a{color:#93c5fd}
 
 <section class="card" aria-label="Card 1">
 <h2>1. Block the line</h2>
-<div class="pipe" aria-hidden="true"><div class="block" id="block"></div></div>
+<figure class="flow" id="flowDiagram" data-phase="flowing">
+<p class="flow-state" id="flowState">Flowing → outlet</p>
+<svg viewBox="0 0 700 108" aria-hidden="true" focusable="false">
+<defs>
+ <linearGradient id="tube" x2="0" y2="1"><stop stop-color="#294760"/><stop offset=".13" stop-color="#15344e"/><stop offset=".65" stop-color="#072237"/><stop offset="1" stop-color="#102b42"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#365b73" stop-opacity=".9"/><stop offset=".4" stop-color="#86d6e8" stop-opacity=".08"/><stop offset="1" stop-color="#2a899f" stop-opacity=".5"/></linearGradient>
+ <linearGradient id="pressure"><stop stop-color="#0e7490" stop-opacity="0"/><stop offset="1" stop-color="#f97359" stop-opacity=".66"/></linearGradient>
+ <clipPath id="insideTube"><rect x="27" y="27" width="646" height="51" rx="22"/></clipPath>
+</defs>
+<rect x="15" y="41" width="670" height="25" rx="7" fill="#25485f" stroke="#62889f"/>
+<rect x="24" y="24" width="652" height="57" rx="25" fill="url(#tube)" stroke="#7ca9bf" stroke-width="1.5"/>
+<g clip-path="url(#insideTube)">
+ <path d="M26 36H674M26 72H674" fill="none" stroke="url(#glass)" stroke-width="7"/>
+ <path d="M28 52H672" fill="none" stroke="#54cce4" stroke-opacity=".13" stroke-dasharray="4 8"/>
+ <rect class="pressure" x="300" y="27" width="236" height="51" fill="url(#pressure)"/>
+<ellipse class="particle" cx="34" cy="35" rx="4" ry="1.80" style="--delay:0.00s;--dur:2.30s"/>
+ <ellipse class="particle" cx="123" cy="54" rx="5" ry="2.22" style="--delay:-0.41s;--dur:2.47s"/>
+ <ellipse class="particle" cx="212" cy="37" rx="6" ry="2.64" style="--delay:-0.82s;--dur:2.64s"/>
+ <ellipse class="particle" cx="301" cy="56" rx="7" ry="1.80" style="--delay:-1.23s;--dur:2.81s"/>
+ <ellipse class="particle" cx="390" cy="39" rx="8" ry="2.22" style="--delay:-1.64s;--dur:2.98s"/>
+ <ellipse class="particle" cx="479" cy="58" rx="9" ry="2.64" style="--delay:-2.05s;--dur:2.30s"/>
+ <ellipse class="particle" cx="568" cy="41" rx="4" ry="1.80" style="--delay:-2.46s;--dur:2.47s"/>
+ <ellipse class="particle" cx="657" cy="60" rx="5" ry="2.22" style="--delay:-2.87s;--dur:2.64s"/>
+ <ellipse class="particle" cx="121" cy="43" rx="6" ry="2.64" style="--delay:-0.28s;--dur:2.81s"/>
+ <ellipse class="particle" cx="210" cy="62" rx="7" ry="1.80" style="--delay:-0.69s;--dur:2.98s"/>
+ <ellipse class="particle" cx="299" cy="45" rx="8" ry="2.22" style="--delay:-1.10s;--dur:2.30s"/>
+ <ellipse class="particle" cx="388" cy="64" rx="9" ry="2.64" style="--delay:-1.51s;--dur:2.47s"/>
+ <ellipse class="particle" cx="477" cy="47" rx="4" ry="1.80" style="--delay:-1.92s;--dur:2.64s"/>
+ <ellipse class="particle" cx="566" cy="66" rx="5" ry="2.22" style="--delay:-2.33s;--dur:2.81s"/>
+ <ellipse class="particle" cx="655" cy="49" rx="6" ry="2.64" style="--delay:-2.74s;--dur:2.98s"/>
+ <ellipse class="particle" cx="119" cy="68" rx="7" ry="1.80" style="--delay:-0.15s;--dur:2.30s"/>
+ <ellipse class="particle" cx="208" cy="51" rx="8" ry="2.22" style="--delay:-0.56s;--dur:2.47s"/>
+ <ellipse class="particle" cx="297" cy="70" rx="9" ry="2.64" style="--delay:-0.97s;--dur:2.64s"/>
+ <ellipse class="particle" cx="386" cy="53" rx="4" ry="1.80" style="--delay:-1.38s;--dur:2.81s"/>
+ <ellipse class="particle" cx="475" cy="36" rx="5" ry="2.22" style="--delay:-1.79s;--dur:2.98s"/>
+ <ellipse class="particle" cx="564" cy="55" rx="6" ry="2.64" style="--delay:-2.20s;--dur:2.30s"/>
+ <ellipse class="particle" cx="653" cy="38" rx="7" ry="1.80" style="--delay:-2.61s;--dur:2.47s"/>
+ <ellipse class="particle" cx="117" cy="57" rx="8" ry="2.22" style="--delay:-0.02s;--dur:2.64s"/>
+ <ellipse class="particle" cx="206" cy="40" rx="9" ry="2.64" style="--delay:-0.43s;--dur:2.81s"/>
+ <ellipse class="particle" cx="295" cy="59" rx="4" ry="1.80" style="--delay:-0.84s;--dur:2.98s"/>
+ <ellipse class="particle" cx="384" cy="42" rx="5" ry="2.22" style="--delay:-1.25s;--dur:2.30s"/>
+ <circle class="pile" cx="527" cy="34" r="2" fill="#a5f3fc" style="--delay:0.00s"/>
+ <circle class="pile" cx="504" cy="45" r="3" fill="#fdead1" style="--delay:0.07s"/>
+ <circle class="pile" cx="481" cy="56" r="4" fill="#fee0ab" style="--delay:0.14s"/>
+ <circle class="pile" cx="458" cy="67" r="2" fill="#a5f3fc" style="--delay:0.21s"/>
+ <circle class="pile" cx="435" cy="39" r="3" fill="#fdead1" style="--delay:0.28s"/>
+ <circle class="pile" cx="516" cy="50" r="4" fill="#fee0ab" style="--delay:0.35s"/>
+ <circle class="pile" cx="493" cy="61" r="2" fill="#a5f3fc" style="--delay:0.42s"/>
+ <circle class="pile" cx="470" cy="72" r="3" fill="#fdead1" style="--delay:0.00s"/>
+ <circle class="pile" cx="447" cy="44" r="4" fill="#fee0ab" style="--delay:0.07s"/>
+ <circle class="pile" cx="424" cy="55" r="2" fill="#a5f3fc" style="--delay:0.14s"/>
+ <circle class="pile" cx="505" cy="66" r="3" fill="#fdead1" style="--delay:0.21s"/>
+ <circle class="pile" cx="482" cy="38" r="4" fill="#fee0ab" style="--delay:0.28s"/>
+ <circle class="pile" cx="459" cy="49" r="2" fill="#a5f3fc" style="--delay:0.35s"/>
+ <circle class="pile" cx="436" cy="60" r="3" fill="#fdead1" style="--delay:0.42s"/>
+ <circle class="pile" cx="517" cy="71" r="4" fill="#fee0ab" style="--delay:0.00s"/>
+ <circle class="pile" cx="494" cy="43" r="2" fill="#a5f3fc" style="--delay:0.07s"/>
+ <circle class="pile" cx="471" cy="54" r="3" fill="#fdead1" style="--delay:0.14s"/>
+ <circle class="pile" cx="448" cy="65" r="4" fill="#fee0ab" style="--delay:0.21s"/>
+ <circle class="pile" cx="425" cy="37" r="2" fill="#a5f3fc" style="--delay:0.28s"/>
+ <circle class="pile" cx="506" cy="48" r="3" fill="#fdead1" style="--delay:0.35s"/>
+ <circle class="pile" cx="483" cy="59" r="4" fill="#fee0ab" style="--delay:0.42s"/>
+ <circle class="pile" cx="460" cy="70" r="2" fill="#a5f3fc" style="--delay:0.00s"/>
+ <circle class="pile" cx="437" cy="42" r="3" fill="#fdead1" style="--delay:0.07s"/>
+ <ellipse class="flush" cx="469" cy="36" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.00s"/>
+ <ellipse class="flush" cx="480" cy="49" rx="6" ry="2.3" fill="#a5f3fc" style="--delay:0.06s"/>
+ <ellipse class="flush" cx="491" cy="62" rx="7" ry="2.3" fill="#a5f3fc" style="--delay:0.11s"/>
+ <ellipse class="flush" cx="502" cy="42" rx="8" ry="2.3" fill="#a5f3fc" style="--delay:0.17s"/>
+ <ellipse class="flush" cx="513" cy="55" rx="9" ry="2.3" fill="#a5f3fc" style="--delay:0.22s"/>
+ <ellipse class="flush" cx="524" cy="68" rx="10" ry="2.3" fill="#a5f3fc" style="--delay:0.28s"/>
+ <ellipse class="flush" cx="471" cy="48" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.33s"/>
+ <ellipse class="flush" cx="482" cy="61" rx="6" ry="2.3" fill="#a5f3fc" style="--delay:0.39s"/>
+ <ellipse class="flush" cx="493" cy="41" rx="7" ry="2.3" fill="#a5f3fc" style="--delay:0.00s"/>
+ <ellipse class="flush" cx="504" cy="54" rx="8" ry="2.3" fill="#a5f3fc" style="--delay:0.06s"/>
+ <ellipse class="flush" cx="515" cy="67" rx="9" ry="2.3" fill="#a5f3fc" style="--delay:0.11s"/>
+ <ellipse class="flush" cx="526" cy="47" rx="10" ry="2.3" fill="#a5f3fc" style="--delay:0.17s"/>
+ <ellipse class="flush" cx="473" cy="60" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.22s"/>
+ <ellipse class="flush" cx="484" cy="40" rx="6" ry="2.3" fill="#a5f3fc" style="--delay:0.28s"/>
+ <ellipse class="flush" cx="495" cy="53" rx="7" ry="2.3" fill="#a5f3fc" style="--delay:0.33s"/>
+ <ellipse class="flush" cx="506" cy="66" rx="8" ry="2.3" fill="#a5f3fc" style="--delay:0.39s"/>
+ <ellipse class="flush" cx="517" cy="46" rx="9" ry="2.3" fill="#a5f3fc" style="--delay:0.00s"/>
+ <ellipse class="flush" cx="528" cy="59" rx="10" ry="2.3" fill="#a5f3fc" style="--delay:0.06s"/>
+ <ellipse class="flush" cx="475" cy="39" rx="5" ry="2.3" fill="#a5f3fc" style="--delay:0.11s"/>
+ <g class="gate"><rect x="535" y="25" width="13" height="58" rx="2" fill="#ff886e"/><path d="m538 37 7-8m-7 23 7-8m-7 23 7-8m-7 23 7-8" stroke="#7a3029" stroke-width="2"/></g>
+</g>
+<path d="M630 94h36m-7-5 7 5-7 5" fill="none" stroke="#95bad0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<figcaption>Illustration of flow and stored pressure. Particle density, speed and animation timing are not measured.</figcaption>
+</figure>
 <p class="step" id="s1">Line blocks — pressure is stored in the compliant line.</p>
 <p class="step" id="s2">Alarm decided.</p>
 <p class="step" id="s3">Virtual forward drive off — <strong><span id="latency">0.77</span> ms</strong> after the alarm was decided.</p>
@@ -49,10 +155,12 @@ small,a{color:#93c5fd}
   const $ = id => document.getElementById(id);
   const steps = ['s1', 's2', 's3'];
   let pending = [];
+  const phases = { flowing: 'Flowing → outlet', blocked: 'Blocked · liquid held upstream', released: 'Blockage cleared · residual liquid exits' };
+  const setFlow = phase => { $('flowDiagram').dataset.phase = phase; $('flowState').textContent = phases[phase]; };
   const reset = () => {
     pending.forEach(clearTimeout);
     pending = [];
-    $('block').style.opacity = '0';
+    setFlow('flowing');
     steps.forEach(id => $(id).classList.remove('on'));
     $('bars').hidden = true;
     $('barBad').style.width = '0';
@@ -74,7 +182,7 @@ small,a{color:#93c5fd}
     reset();
     $('btnBlock').onclick = () => {
       $('btnBlock').disabled = true;
-      $('block').style.opacity = '1';
+      setFlow('blocked');
       $('status').textContent = 'Blockage detected. Replaying the recorded alarm sequence.';
       pending = steps.map((id,i) => setTimeout(() => {
         $(id).classList.add('on');
@@ -86,7 +194,7 @@ small,a{color:#93c5fd}
       }, i * 420));
     };
     $('btnRelease').onclick = () => {
-      $('block').style.opacity = '0';
+      setFlow('released');
       $('bars').hidden = false;
       $('barBad').style.width = '100%';
       $('barGood').style.width = (relief / stop * 100) + '%';
