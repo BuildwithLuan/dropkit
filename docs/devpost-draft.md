@@ -12,10 +12,10 @@ Real-time core for a simulated syringe pump on QNX 8.0. It shows why a pump can 
 > Pump, sensors and line are simulated. Not a medical device.
 
 **Category:** Robotics & Medical
-**Bonus prize:** Best Codelab/Tutorial: `docs/CODELAB.md` (https://github.com/buildwithluan/dropkit/blob/main/docs/CODELAB.md, [[or the other URL the rules require]])
+**Bonus prize:** Best Codelab/Tutorial: `docs/CODELAB.md` (https://github.com/buildwithluan/dropkit/blob/main/docs/CODELAB.md, )
 
 **Repository:** https://github.com/buildwithluan/dropkit (make public before submitting; Apache-2.0 shown in About)
-**Video:** [[YouTube URL, < 3 min, Public or Unlisted (not Private), no copyrighted music]]
+**Video:** https://youtu.be/wgG8sR0rzgs
 
 **Testing instructions for judges:** free, no account needed beyond a free QNX Everywhere licence.
 `make && make test` on Linux runs the controller tests in seconds. On QNX 8.0: README "Quick start"
@@ -172,6 +172,19 @@ obvious.
 
 ## What's next
 
+- **Generalise beyond medicine.** DropKit is proven on a simulated medical dosing machine
+  because that is where a blocked, pressurised line hurts most — but nothing in the core is
+  medical. Sensor fusion for delivered volume, occlusion detection with plunger back-off
+  relief, a separate watchdog process, and sequenced, limit-checked commands transfer to any
+  precision liquid-flow system with a compliant line: chemical-process dosing, refinery
+  additive injection, analytical instruments, and semiconductor chemical dispense. In those
+  domains the drug library becomes a process limit/interlock table and the syringe becomes
+  the local metering actuator; the real-time safety core stays the same. This is a design
+  claim, not a validation claim — each domain still needs its own hardware, sensors, and
+  safety case.
+- Source-empty detection: distinguish an exhausted reservoir from occlusion and unexplained
+  under-infusion, with cause-specific response (no plunger back-off on empty). Planned; not
+  in the submitted build.
 - A real driver behind the same register contract: Raspberry Pi 4 GPIO/PWM stepper, SPI/I²C
   flow sensor. Then real jitter and priority-inheritance numbers on hardware.
 - Adaptive partitioning to guarantee the safety supervisor's CPU budget and to cap the comm

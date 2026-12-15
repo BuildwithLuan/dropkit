@@ -3,8 +3,22 @@
 > **Test status: QEMU TCG simulation (no KVM), one run per condition, not verified on real hardware.**
 > The pump, sensors and line are simulated. Not a medical device.
 
-**DropKit is an open reference design for the real-time core of a precision dosing machine:
-an infusion pump, a syringe driver, or the agent-delivery part of an anesthesia workstation.**
+**DropKit is an open reference design for the real-time core of a precision liquid-dosing
+machine — any system that must meter a fluid through a compliant line and stay safe when
+that line blocks.** We prove it where the stakes are clearest, in medicine: an infusion
+pump, a syringe driver, or the agent-delivery part of an anesthesia workstation. But the
+structure is not medical. A metering actuator, a compliant line that stores pressure while
+it is blocked, and a release that must not turn into an uncontrolled bolus recur wherever
+liquid flow is dosed precisely — chemical-process dosing, refinery additive injection,
+analytical instruments, and semiconductor chemical dispense. DropKit is the medical proof
+of a general liquid-flow control core. This is a design claim, not a validation claim: the
+control and supervision structure transfers; the plant model, sensors, and safety case must
+be re-validated per domain.
+
+> Two recorded runs, two number pairs: the video and Try-it-out replay show the live
+> console run (65.74 µL stop-only vs 2.18 µL stop + relief, scenarios #19/#18); the tables
+> below show the archived Run 7 (65.80 µL vs 2.28 µL). Same scenarios, separate executions,
+> one run per condition, simulated outlet volume over 20 s after release.
 It drives a (simulated) syringe in 0.05 µL steps and closes a loop on the delivered volume,
 estimated from the encoder and a flow sensor. It stops the motor when the line is occluded, air
 gets in, the motor runs away, fluid free-flows, the sensors stop updating, or the controller

@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DropKit — Try it out</title><meta name="description" content="Interactive replay of recorded QNX results: stopping is not enough when a blocked compliant line clears.">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0b1220;color:#eef2f7}
+main{max-width:860px;margin:auto;padding:24px}
+.badge{display:inline-block;border:1px solid #5b7aa5;border-radius:999px;padding:4px 12px;font-size:13px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.15}
+.card{background:#131e33;border:1px solid #2a3d5f;border-radius:16px;padding:20px;margin:16px 0}
+button{font-size:17px;padding:12px 20px;border-radius:10px;border:0;background:#3b82f6;color:#fff;cursor:pointer;margin:6px 6px 6px 0}
+button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+button:disabled{background:#475569;cursor:not-allowed}
+.pipe{height:54px;border:3px solid #94a3b8;border-radius:27px;position:relative;overflow:hidden;background:linear-gradient(90deg,#164e63,#0e7490)}
+.block{position:absolute;right:18%;top:0;width:14px;height:100%;background:#f87171;opacity:0;transition:opacity .4s}
+.step{opacity:.35;margin:8px 0}.step.on{opacity:1;font-weight:700}
+.bar-row{margin:14px 0}.bar{height:34px;border-radius:6px;background:#f87171;min-width:2px;transition:width .8s}
+.bar.good{background:#34d399}
+small,a{color:#93c5fd}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.result{font-size:20px;font-weight:700;margin-top:14px}
+</style></head><body><main>
+<span class="badge">Interactive replay of recorded QNX results</span>
+<h1>The motor stopped. What happens when the blockage clears?</h1>
+<p>DropKit is the real-time core of a precision liquid-dosing machine, proven on a simulated syringe pump. This page replays recorded QNX results — it is not a live QNX runtime, not a medical device, and makes no physical or clinical safety claim.</p>
+
+<section class="card" aria-label="Card 1">
+<h2>1. Block the line</h2>
+<div class="pipe" aria-hidden="true"><div class="block" id="block"></div></div>
+<p class="step" id="s1">Line blocks — pressure is stored in the compliant line.</p>
+<p class="step" id="s2">Alarm decided.</p>
+<p class="step" id="s3">Virtual forward drive off — <strong>0.77 ms</strong> after the alarm was decided.</p>
+<p><small>Source: Run 7, scenario #07 (archived run). 0.77 ms is alarm-decided → virtual drive off only. It is not time from blockage onset, and not a physical motor stopping time.</small></p>
+<button id="btnBlock">Block line</button>
+<p><a href="https://github.com/BuildwithLuan/dropkit/tree/main/results/qnx800-qemu-tcg-run7">View raw evidence (Run 7)</a></p>
+</section>
+
+<section class="card" aria-label="Card 2">
+<h2>2. Release the blockage</h2>
+<p aria-live="polite">Stopping is not enough. The stored pressure still comes out — unless the controller also relieves it.</p>
+<div class="bar-row"><div>Stop only — <strong>65.74 µL</strong></div><div class="bar" id="barBad" style="width:0"></div></div>
+<div class="bar-row"><div>Stop + pressure relief — <strong>2.18 µL</strong></div><div class="bar good" id="barGood" style="width:0"></div></div>
+<p><small>Source: live console demo, scenarios #19 (stop only) and #18 (stop + relief) — a separate run from Card 1. Simulated outlet volume accumulated over 20 s after the blockage cleared, one run per condition, same axis. The live demo raw log is not public in the repository, so no raw-evidence link is attached here; the Run 7 log is not substituted for it.</small></p>
+<p class="result" id="result" aria-live="polite"></p>
+<button id="btnRelease" disabled>Release blockage</button>
+</section>
+
+<button id="btnReset">Reset</button>
+<noscript><p>JavaScript is off: recorded results are 0.77 ms alarm-to-drive-off (Run 7 #07) and 65.74 µL vs 2.18 µL after release (live demo #19/#18).</p></noscript>
+<p><a href="https://github.com/BuildwithLuan/dropkit/blob/main/docs/CODELAB.md">Run on QNX — codelab</a> · <a href="https://github.com/BuildwithLuan/dropkit">Repository</a></p>
+<script>
+const $=id=>document.getElementById(id);
+$('btnBlock').onclick=()=>{$('block').style.opacity=1;['s1','s2','s3'].forEach((id,i)=>setTimeout(()=>$(id).classList.add('on'),i*500));$('btnRelease').disabled=false;$('btnBlock').disabled=true;};
+$('btnRelease').onclick=()=>{$('block').style.opacity=0;$('barBad').style.width='100%';$('barGood').style.width=(2.18/65.74*100)+'%';$('btnRelease').disabled=true;$('result').textContent='About 30× less simulated outlet volume with pressure relief (65.74 µL → 2.18 µL, one recorded run per condition).';};
+$('btnReset').onclick=()=>{$('block').style.opacity=0;['s1','s2','s3'].forEach(id=>$(id).classList.remove('on'));$('barBad').style.width='0';$('barGood').style.width='0';$('btnBlock').disabled=false;$('btnRelease').disabled=true;$('result').textContent='';$('btnBlock').focus();};
+</script></main></body></html>
